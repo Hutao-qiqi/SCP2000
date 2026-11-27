@@ -4,7 +4,7 @@
 
 Shuye Liu and Ke Gong · Taikang Medical School (School of Basic Medical Sciences), Wuhan University
 
-[Project page](https://hutao-qiqi.github.io/SCP2000/) · [Model card](MODEL_CARD.md) · Preprint: bioRxiv (2026)
+[Project page](https://hutao-qiqi.github.io/SCP2000/) · [SCP2000 Atlas: data portal](https://scp2000.cloud) · [Model card](MODEL_CARD.md) · Preprint: bioRxiv (2026)
 
 ![SCP2000 overview](figures/Figure1.png)
 
@@ -22,6 +22,13 @@ SCP2000 is a factorized model that decodes site-specific phosphorylation from RN
   - reveal ligand-addicted cancers that carry no receptor alteration;
   - identify a malignant-cell kinase state that predicts sunitinib-specific benefit in the JAVELIN Renal 101 trial.
 
+## Data download: SCP2000 Atlas
+
+Decoded data are browsed and downloaded at **[scp2000.cloud](https://scp2000.cloud)**:
+- decoded phosphorylation and kinase activity for bulk cohorts;
+- single-cell kinase module scores;
+- online prediction from user-supplied RNA.
+
 ## Repository contents
 
 | Path | Content |
@@ -29,6 +36,8 @@ SCP2000 is a factorized model that decodes site-specific phosphorylation from RN
 | `index.html` | Project page |
 | `MODEL_CARD.md` | Inputs, outputs, training data, evaluation and intended use |
 | `figures/` | Main figures 1–7 |
+| `LICENSE` | MIT License (code) |
+| `LICENSE-CC-BY-4.0.md` | CC BY 4.0 (figures and documentation) |
 
 ## Resources released with the paper
 
@@ -37,7 +46,7 @@ SCP2000 is a factorized model that decodes site-specific phosphorylation from RN
 | Inference package | Command-line and Python interface to decode phosphorylation, kinase activity and module scores from TPM matrices |
 | Frozen model weights | SCP2000 v1.0 checkpoint with SHA-256 checksums |
 | Site factor loadings | Fixed site representations for 133,113 phosphosites |
-| Decoded atlas | Decoded bulk profiles (115,475 transcriptomes) and single-cell module scores (43.3 million cells) |
+| Decoded atlas | Decoded bulk profiles (115,475 transcriptomes) and single-cell module scores (43.3 million cells), downloadable at [scp2000.cloud](https://scp2000.cloud) |
 | Tutorials | Notebooks for bulk cohorts, deconvolved tumor compartments and single-cell data |
 
 ### Input and output
@@ -63,6 +72,10 @@ Accessions for every cohort are listed in Supplementary Table S1 of the manuscri
 Liu S, Gong K. Decoding site-specific phosphorylation from transcriptomes maps kinase
 signaling across human cancers. bioRxiv (2026).
 ```
+
+## License
+
+Code is released under the [MIT License](LICENSE). Figures and documentation are released under [CC BY 4.0](LICENSE-CC-BY-4.0.md).
 
 ## Contact
 
