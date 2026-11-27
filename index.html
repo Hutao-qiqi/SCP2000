@@ -35,6 +35,7 @@ footer{color:var(--muted);font-size:.85rem;margin-top:56px;border-top:1px solid 
 <h1>Decoding site-specific phosphorylation from transcriptomes maps kinase signaling across human cancers</h1>
 <p class="authors">Shuye Liu and Ke Gong · Taikang Medical School (School of Basic Medical Sciences), Wuhan University, Wuhan, China</p>
 <div class="links">
+  <a href="https://scp2000.cloud">Download data (SCP2000 Atlas)</a>
   <a href="https://github.com/Hutao-qiqi/SCP2000">GitHub repository</a>
   <a href="#figures">Figures</a>
   <a href="#data">Data sources</a>
@@ -73,6 +74,9 @@ footer{color:var(--muted);font-size:.85rem;margin-top:56px;border-top:1px solid 
 <h2>Model</h2>
 <p>Input: bulk, pseudobulk or cell-line RNA (TPM) mapped to a 19,938-gene vocabulary. Output: decoded phosphorylation for 133,113 sites, decomposed into parent-protein abundance and a post-translational term, from which kinase activities and pan-cancer kinase modules are scored. See the <a href="https://github.com/Hutao-qiqi/SCP2000/blob/main/MODEL_CARD.md">model card</a>. The inference package, frozen weights, site factor loadings and decoded profiles are released through the repository with the paper.</p>
 
+<h2 id="download">Data download</h2>
+<p>Decoded phosphorylation and kinase activity for bulk cohorts, single-cell kinase module scores, and online prediction from user-supplied RNA are available at the SCP2000 Atlas, <a href="https://scp2000.cloud">scp2000.cloud</a>.</p>
+
 <h2 id="data">Data sources</h2>
 <p>SCP2000 was trained and evaluated on public or controlled-access de-identified data: CPTAC (Proteomic Data Commons), ProteomeXchange (PRIDE, iProX), Zenodo and the National Genomics Data Center for paired proteogenomic cohorts and pretraining phosphoproteomes; TCGA and TARGET (Genomic Data Commons, UCSC Xena Toil), GTEx v8, DepMap, cBioPortal, ICGC, Treehouse, MET500, CGGA, BeatAML and GEO for transcriptomes; GDSC, CTRP, PRISM and DepMap CRISPR screens for drug sensitivity and dependency; The Cancer Proteome Atlas for reverse-phase protein arrays; and the JAVELIN Renal 101, IMvigor210, I-SPY2 and SCAN-B datasets for treated patients. Accessions for every cohort are listed in Supplementary Table S1 of the manuscript.</p>
 
@@ -83,7 +87,7 @@ signaling across human cancers. bioRxiv (2026).</pre>
 <h2>Contact</h2>
 <p>Shuye Liu (<a href="mailto:liushuye@whu.edu.cn">liushuye@whu.edu.cn</a>) and Ke Gong (<a href="mailto:kegong@whu.edu.cn">kegong@whu.edu.cn</a>)</p>
 
-<footer>SCP2000 · Taikang Medical School (School of Basic Medical Sciences), Wuhan University</footer>
+<footer>SCP2000 · Taikang Medical School (School of Basic Medical Sciences), Wuhan University · Code: MIT License · Figures and text: CC BY 4.0</footer>
 </main>
 </body>
 </html>
