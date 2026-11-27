@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCP2000 — decoding phosphorylation from transcriptomes</title>
+<meta name="description" content="SCP2000 decodes site-specific phosphorylation from transcriptomes and maps kinase signaling across human cancers.">
+<style>
+:root{--ink:#1d2433;--muted:#5b6475;--navy:#1F3A93;--line:#e3e6ee;--bg:#ffffff;--card:#f6f7fb}
+@media (prefers-color-scheme: dark){:root{--ink:#e7eaf2;--muted:#a3abbd;--navy:#8fa8ff;--line:#2c3242;--bg:#12151c;--card:#1a1f2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:2rem;line-height:1.25;margin:0 0 12px}
+h2{font-size:1.3rem;margin:48px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.authors{color:var(--muted);margin:0}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 0}
+.links a{display:inline-block;padding:7px 14px;border:1px solid var(--navy);border-radius:6px;color:var(--navy);text-decoration:none;font-weight:600;font-size:.95rem}
+.links a:hover{background:var(--navy);color:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:16px}
+.stat{background:var(--card);border-radius:8px;padding:14px 16px}
+.stat b{display:block;font-size:1.55rem;color:var(--navy);line-height:1.2}
+.stat span{color:var(--muted);font-size:.9rem}
+figure{margin:28px 0}
+figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+figcaption{color:var(--muted);font-size:.92rem;margin-top:6px}
+ul{padding-left:20px}
+code,pre{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:var(--card);padding:12px 14px;border-radius:6px;overflow-x:auto}
+footer{color:var(--muted);font-size:.85rem;margin-top:56px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Decoding site-specific phosphorylation from transcriptomes maps kinase signaling across human cancers</h1>
+<p class="authors">Shuye Liu and Ke Gong · Taikang Medical School (School of Basic Medical Sciences), Wuhan University, Wuhan, China</p>
+<div class="links">
+  <a href="https://github.com/Hutao-qiqi/SCP2000">GitHub repository</a>
+  <a href="#figures">Figures</a>
+  <a href="#data">Data sources</a>
+  <a href="#cite">Citation</a>
+</div>
+
+<h2>Summary</h2>
+<p>Protein phosphorylation drives oncogenic signaling and is the direct target of most kinase inhibitors, yet clinical cohorts, randomized trials and single-cell atlases profile RNA rather than phosphoproteomes. SCP2000 is a factorized model that decodes site-specific phosphorylation from transcriptomes by separating parent-protein abundance from 24 shared kinase modules and from fixed sequence and structural properties of each site.</p>
+<div class="stats">
+  <div class="stat"><b>133,113</b><span>phosphosites on one unified axis</span></div>
+  <div class="stat"><b>3,951</b><span>paired proteogenomic specimens, 39 studies</span></div>
+  <div class="stat"><b>2.42×</b><span>separate-aliquot agreement of the same tumors</span></div>
+  <div class="stat"><b>115,475</b><span>bulk transcriptomes decoded</span></div>
+  <div class="stat"><b>43.3 M</b><span>single cells projected onto kinase modules</span></div>
+  <div class="stat"><b>0.716</b><span>median r with measured tumor–normal kinase shifts</span></div>
+</div>
+
+<h2>Highlights</h2>
+<ul>
+  <li>Decoded profiles reach 0.443 on known sites and 0.317 on held-out sites of measured proteins across 793 validation specimens, recovering 60.9% of same-aliquot technical-replicate reproducibility.</li>
+  <li>Substrate-based activity is recovered for 76 kinases, and divergent regulation of sites on the same protein is resolved across 1,375 proteins.</li>
+  <li>Decoded kinase states expose driver mutations and on-target drug inhibition missed by kinase transcripts, and predict inhibitor sensitivity across 1,707 cancer cell lines.</li>
+  <li>Decoded receptor activity exposes ligand-addicted cancer lines that carry no <i>EGFR</i> or <i>ERBB2</i> alteration (2.94-fold sapitinib, 8.55-fold dasatinib potency).</li>
+  <li>In the randomized JAVELIN Renal 101 trial, a malignant-cell kinase state predicts sunitinib-specific benefit (HR = 0.70 per SD; median progression-free survival 11.1 versus 4.4 months across tertiles).</li>
+</ul>
+
+<h2 id="figures">Figures</h2>
+<figure><img src="figures/Figure1.png" alt="Figure 1" loading="lazy"><figcaption>Figure 1. Overview of the compendium and SCP2000.</figcaption></figure>
+<figure><img src="figures/Figure2.png" alt="Figure 2" loading="lazy"><figcaption>Figure 2. SCP2000 reconstructs held-out tumor phosphoproteomes from RNA.</figcaption></figure>
+<figure><img src="figures/Figure3.png" alt="Figure 3" loading="lazy"><figcaption>Figure 3. Decoded profiles recover kinase activity and divergent regulation of sites on the same protein.</figcaption></figure>
+<figure><img src="figures/Figure4.png" alt="Figure 4" loading="lazy"><figcaption>Figure 4. Kinase modules and site biochemistry ground the predictions.</figcaption></figure>
+<figure><img src="figures/Figure5.png" alt="Figure 5" loading="lazy"><figcaption>Figure 5. Application to cohorts without phosphoproteomes.</figcaption></figure>
+<figure><img src="figures/Figure6.png" alt="Figure 6" loading="lazy"><figcaption>Figure 6. Decoded kinase states report driver mutations, drug action, drug sensitivity and outcome.</figcaption></figure>
+<figure><img src="figures/Figure7.png" alt="Figure 7" loading="lazy"><figcaption>Figure 7. Decoded signaling exposes ligand-addicted wild-type cancers and a sunitinib-specific malignant-cell state.</figcaption></figure>
+
+<h2>Model</h2>
+<p>Input: bulk, pseudobulk or cell-line RNA (TPM) mapped to a 19,938-gene vocabulary. Output: decoded phosphorylation for 133,113 sites, decomposed into parent-protein abundance and a post-translational term, from which kinase activities and pan-cancer kinase modules are scored. See the <a href="https://github.com/Hutao-qiqi/SCP2000/blob/main/MODEL_CARD.md">model card</a>. The inference package, frozen weights, site factor loadings and decoded profiles are released through the repository with the paper.</p>
+
+<h2 id="data">Data sources</h2>
+<p>SCP2000 was trained and evaluated on public or controlled-access de-identified data: CPTAC (Proteomic Data Commons), ProteomeXchange (PRIDE, iProX), Zenodo and the National Genomics Data Center for paired proteogenomic cohorts and pretraining phosphoproteomes; TCGA and TARGET (Genomic Data Commons, UCSC Xena Toil), GTEx v8, DepMap, cBioPortal, ICGC, Treehouse, MET500, CGGA, BeatAML and GEO for transcriptomes; GDSC, CTRP, PRISM and DepMap CRISPR screens for drug sensitivity and dependency; The Cancer Proteome Atlas for reverse-phase protein arrays; and the JAVELIN Renal 101, IMvigor210, I-SPY2 and SCAN-B datasets for treated patients. Accessions for every cohort are listed in Supplementary Table S1 of the manuscript.</p>
+
+<h2 id="cite">Citation</h2>
+<pre>Liu S, Gong K. Decoding site-specific phosphorylation from transcriptomes maps kinase
+signaling across human cancers. bioRxiv (2026).</pre>
+
+<h2>Contact</h2>
+<p>Shuye Liu (<a href="mailto:liushuye@whu.edu.cn">liushuye@whu.edu.cn</a>) and Ke Gong (<a href="mailto:kegong@whu.edu.cn">kegong@whu.edu.cn</a>)</p>
+
+<footer>SCP2000 · Taikang Medical School (School of Basic Medical Sciences), Wuhan University</footer>
+</main>
+</body>
+</html>
