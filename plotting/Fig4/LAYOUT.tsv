@@ -1,0 +1,17 @@
+panel	legend	title	x_mm	y_mm	w_mm	h_mm	type	table	query	kwargs
+A	A		1.5	0.5	61	41.0	embedding	data/A1_phospho_umap.tsv		"{""show_contours"": false, ""show_corner_axes"": false, ""tight_bounds"": true, ""point_size"": 1, ""point_alpha"": 0.74}"
+	A		63	0.5	65	41.0	box_summary	data/A2_replication.tsv	group != 'Identity'	"{""ylabel"": ""AUROC"", ""ylim"": [0, 1.05], ""yticks"": [0, 0.25, 0.5, 0.75, 1], ""ref_y"": 0.5, ""legend_over_axes"": true}"
+	A		129	0.5	43.5	41.0	quadrant_scatter	data/A3_QuRIE.tsv		"{""xlabel"": ""mRNA r"", ""ylabel"": ""SCP2000 r"", ""xlim"": [-0.82, 0.82], ""ylim"": [-0.82, 0.82], ""xticks"": [-0.8, 0, 0.8], ""yticks"": [-0.8, 0, 0.8], ""thresh_y"": null, ""top_mode"": ""none"", ""show_diag"": true, ""plain_labels"": true}"
+B	B		1.5	40	110.8	41.2	image	assets/fig4_spatial/out/Fig4B_gbm_spatial.png		
+C	C		113.5	40	59	41.2	line_ci	data/C1_geomx_zones.tsv		"{""xlabel"": ""Spatial zone"", ""ylabel"": ""Phospho Z"", ""x_categorical"": true, ""ylim"": [-1.25, 1.05], ""yticks"": [-1.0, 0.0, 1.0]}"
+D	D		1.5	82.0	171	25.8	image	assets/fig4_spatial/out/Fig4D_breast_cytassist.png		
+E	E		1.5	109.3	39	33.0	quadrant_scatter	data/E1_62targets_quadrant.tsv		"{""xlabel"": ""mRNA AUROC − 0.5"", ""ylabel"": ""SCP2000 AUROC − 0.5"", ""xlim"": [-0.52, 0.52], ""ylim"": [-0.54, 0.55], ""xticks"": [-0.4, 0, 0.4], ""yticks"": [-0.4, 0, 0.4], ""thresh_y"": 0.0, ""plain_labels"": true, ""top_mode"": ""legend""}"
+F	F		41	109.3	31	33.0	timecourse	data/E2_ccrcc_partial_tile.tsv		"{""xlabel"": """", ""ylabel"": ""ccRCC MS r"", ""x_categorical"": true, ""xtick_rot"": 90, ""ylim"": [-0.52, 0.96], ""ref_lines"": [{""y"": 0.0, ""color"": ""#94A3B8""}], ""direct_labels"": true}"
+G	G		73	109.3	55	33.0	image	assets/fig4_spatial/out/Fig4F_phoenix_wsi.png		
+H	H		129	109.3	43.5	33.0	box_summary	data/F2_he_cptac84_ms.tsv		"{""ylabel"": ""Per-tumor MS r"", ""ylim"": [-0.24, 0.50], ""yticks"": [-0.2, 0.0, 0.2, 0.4], ""ref_y"": 0.0, ""legend_over_axes"": true}"
+I	I		1.5	145.4	94.5	40.3	heatmap_tile	data/I_boundary.tsv		{}
+J	J		97.4	145.4	75.2	40.3	image	data/J_paired.tsv		{}
+K	K		1.5	187.0	38	37.5	km	data/K_Eco4_OS.tsv		{}
+L	L		40	187.0	36	37.5	km	data/L_quartiles.tsv		{}
+M	M		79	187.0	38.5	37.5	timecourse	data/H1_nested_cindex.tsv		{}
+N	N		119	187.0	53.5	37.5	forest	data/N_boundary.tsv		{}

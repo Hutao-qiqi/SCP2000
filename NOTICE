@@ -1,0 +1,107 @@
+SCP2000 — Attribution, Dual-Tier Licensing & Text and Data Mining (TDM) Notice
+==============================================================================
+
+Copyright (c) 2026 Shuye Liu and Ke Gong.
+Copyright and sui generis database rights in the original SCP2000 software,
+pretrained model parameters, curated annotations, and inferred phosphoproteomic
+profiles are held personally by the authors (Shuye Liu and Ke Gong).
+
+1. Source Code & Original Artwork (Apache License, Version 2.0)
+   All software, SDK modules, training curriculum engines, analysis scripts, and
+   figure-plotting source code in this repository (`DOI: 10.5281/zenodo.25411523`;
+   `https://github.com/Hutao-qiqi/SCP2000`) are licensed under the Apache
+   License, Version 2.0 (see `LICENSE`). Pursuant to Section 4(d) of the Apache
+   License, Version 2.0, any derivative work or redistribution of the software
+   must retain the attribution notices set forth in this `NOTICE` file. (Per
+   Section 4(d), this `NOTICE` is for informational attribution and
+   separate-asset notice and does not modify the Apache-2.0 terms governing the
+   source code.) Schematic artwork was created by the authors (Shuye Liu and Ke Gong),
+   with six Figure 5A anatomical/cellular icons adapted from Servier Medical
+   Art by Servier (via Bioicons: oedema-person, healthy-lung,
+   heart-chambers-visible, colon, cell-1, and drug-capsule-1) under Creative
+   Commons Attribution 3.0 Unported (`CC BY 3.0`,
+   https://creativecommons.org/licenses/by/3.0/). No proprietary stock or
+   BioRender assets are used.
+
+2. Pretrained Weights & SCP2000 Atlas (Unmodified CC BY-NC 4.0)
+   The pretrained SCP2000 three-seed ensemble weights (`SHA-256:
+   091c6ea2e507a5be0f3c1e1c8c2d873170c6e6f49276052d0a9839830ed6a4f7`; Zenodo
+   `DOI: 10.5281/zenodo.25411519`; Hugging Face `HuTaoqiqi/SCP2000`), standalone
+   curated panel archives (`HuTaoqiqi/SCP2000-Source-Data`), and the original
+   outputs of the SCP2000 Atlas (`https://scp2000.cloud`; Zenodo `DOI:
+   10.5281/zenodo.23538499`) are licensed separately under the unmodified
+   Creative Commons Attribution-NonCommercial 4.0 International License
+   (`CC BY-NC 4.0`, see `LICENSE-DATA` and
+   https://creativecommons.org/licenses/by-nc/4.0/legalcode).
+
+   Interpretive Clarification (Informational; Non-Modifying): Without modifying
+   or adding supplementary legal restrictions to the standard `CC BY-NC 4.0`
+   license, the copyright holders clarify their interpretation that uses
+   "primarily intended for or directed towards commercial advantage or monetary
+   compensation" under Section 1(i) of `CC BY-NC 4.0` include for-profit
+   corporate R&D, commercial drug-discovery services, and the training,
+   pretraining, fine-tuning, alignment, retrieval-augmented generation,
+   distillation, or commercial benchmarking of proprietary or commercial
+   machine-learning or foundation models. Separate written authorization from
+   the copyright holders (`liushuye@whu.edu.cn`, `kegong@whu.edu.cn`) is
+   required for such commercial uses.
+
+   Manuscript-Attached Source Data & Supplementary Workbooks: Source Data Excel
+   workbooks (`Source_Data_Figure_1.xlsx` through `Source_Data_Figure_S22.xlsx`)
+   and Supplementary Tables (`Table_S1.xlsx` through `Table_S6.xlsx`) published
+   directly with the peer-reviewed journal article are governed by the
+   publishing journal's applicable publication and source-data terms upon
+   publication, without altering the `CC BY-NC 4.0` and TDM reservation terms
+   governing the standalone pretrained weights and SCP2000 Atlas databases.
+
+3. Upstream Public & Controlled-Access Cohort Attribution
+   The licensing terms above apply solely to the authors' original contributions
+   (model architecture, trained parameters, curated metadata, and inferred
+   signaling profiles across the 2,865 decoded cohorts). All underlying public
+   and controlled-access cohorts remain governed by the licenses, citation
+   requirements, and Data Use Agreements (DUAs) of their originating
+   repositories.
+
+4. Express Reservation of Commercial Text and Data Mining (TDM) Rights
+   Pursuant to Article 4(3) of Directive (EU) 2019/790 on copyright and related
+   rights in the Digital Single Market (and corresponding international copyright
+   and database reservations; machine-readable at
+   `https://scp2000.cloud/.well-known/tdmrep.json`,
+   `https://scp2000.cloud/policies/tdm-policy.json`, and HTTP header
+   `tdm-reservation: 1`), the copyright holders expressly reserve commercial
+   Text and Data Mining (TDM) rights over all `CC BY-NC 4.0` pretrained weights
+   and SCP2000 Atlas assets.
+
+   EU DSM Directive Article 3 Statutory Carve-Out: Nothing in this Article 4(3)
+   reservation restricts, prohibits, or purports to override lawful text and
+   data mining conducted for scientific research by research organizations and
+   cultural heritage institutions under Article 3 of Directive (EU) 2019/790,
+   editorial or peer-review verification of the SCP2000 manuscript, or
+   applicable statutory fair-use or fair-dealing exceptions.
+
+5. Third-Party Optional Runtime Dependencies & AlphaFold 3 Output Terms
+   External optional runtime packages referenced by downstream analysis or
+   baseline comparison scripts are NOT vendored, bundled, or redistributed in
+   this `Apache-2.0` repository or its Zenodo/Hugging Face archives; users
+   installing them obtain them directly from upstream under their respective
+   licenses: `peng-lab/phoenix` (`PolyForm Noncommercial License 1.0.0`, fetched
+   directly from upstream for H&E flow projection), `openslide-python`
+   (`LGPL-2.1`), `omicverse` (`GPL-3.0`, optional external baseline),
+   `scverse/liana-py` (`BSD-3-Clause`), `bowang-lab/scGPT` (`MIT`),
+   `facebookresearch/dinov2` (`Apache-2.0`), and
+   `huggingface/pytorch-image-models` / `timm` (`Apache-2.0`).
+
+   AlphaFold 3 Structural Output Non-Conflict Notice: Any AlphaFold 3
+   biomolecular structure predictions analyzed in structural switch evaluations
+   (Abramson, J. et al., Nature 2024) remain governed solely by the Google
+   DeepMind AlphaFold 3 Output Terms of Use
+   (https://github.com/google-deepmind/alphafold3/blob/main/OUTPUT_TERMS_OF_USE.md)
+   for non-commercial theoretical modeling only, are not bundled under
+   `Apache-2.0`, and are not relicensed under conflicting terms.
+
+6. Research Use Only (Non-Clinical Disclaimer)
+   All software, pretrained model weights, inferred phosphoproteomic profiles,
+   and clinical-trial, pharmacological, or toxicological analyses are provided
+   strictly for non-clinical academic research and are not intended, validated,
+   cleared, or approved by any regulatory authority (including FDA, EMA, or
+   NMPA) for clinical diagnostic, prognostic, or patient-treatment decisions.

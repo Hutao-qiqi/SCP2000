@@ -1,0 +1,11 @@
+panel	legend	title	x_mm	y_mm	w_mm	h_mm	type	table	query	kwargs
+A	*		1.5	1.5	35.5	42.0	image	assets/figs18_ispy2/out/FigS18A_ispy2_schematic.png		
+	*		38.2	1.5	35.0	42.0	alluvial	data/A2_ispy2_alluvial.tsv		{"left_header": "Subtype", "right_header": "Regimen"}
+B	*		78.5	1.5	44.5	42.0	forest	data/B1_3est_ci_forest.tsv		{"xlabel": "pCR gain (%, 95% CI)", "xlim": [-15.5, 19.5], "xticks": [-10, 0, 12], "ref_x": 0.0, "show_table": false, "divider_after": 5.5}
+	*		124.5	1.5	48.0	42.0	line_ci	data/B2_reallocated_pcr.tsv		{"xlabel": "Estimator", "ylabel": "Expected pCR (%)", "ylim": [26.0, 48.0], "yticks": [30, 38, 46], "x_categorical": true, "ref_y": 35.64, "show_legend": true}
+C	*		1.5	45.5	87.0	58.5	heatmap_tile	data/C_arms_heatmap.tsv		{"cmap": "corr", "vmin": 0.45, "vmax": 0.86, "show_values": true, "xtick_rot": 22, "divider_after_row": 10.5, "row_bar_label": "Best", "row_bar_xlim": [0.4, 0.94], "row_bar_xticks": [0.5, 0.85], "row_bar_ref": 0.5}
+D	*		91.0	45.5	81.5	58.5	lollipop	data/D_observed_pcr_lollipop.tsv		{"xlabel": "Observed I-SPY2 pCR (%)", "xlim": [4.0, 90.0], "xticks": [20, 50, 80], "ref_x": 35.6, "value_label": "Recommended", "base_label": "Other arms"}
+E	*		1.5	106.0	87.0	56.0	bubble_matrix	data/E_cmi_bubble_matrix.tsv		{"cmap": "corr", "vmin": 0.48, "vmax": 0.62, "show_top_colorbar": true, "color_label": "Partial AUROC (FPR≤0.2)", "row_bar_label": "CMI (bits)", "row_bar_xlim": [0.0, 0.20]}
+F	*		91.0	106.0	81.5	56.0	lollipop	data/F_top11_drugs_lollipop.tsv		{"xlabel": "CCLE reversal Spearman ρ", "xlim": [-0.06, 0.62], "xticks": [0.0, 0.25, 0.5], "ref_x": 0.0, "value_label": "SCP2000", "base_label": "CMap mRNA"}
+G	*		1.5	164.0	96.5	59.0	quadrant_scatter	data/G1_ccle_partial_quadrant.tsv		{"xlabel": "CMap mRNA reversal ρ (1,707 cell lines)", "ylabel": "Partial ρ | CMap mRNA", "thresh_y": 0.12, "thresh_x": 0.12, "plain_p": true}
+	*		100.5	165.0	72.0	58.0	bar_grouped	data/G2_ccle_scope_bars.tsv		{"own": "scp", "ylabel": "FDR<0.05 screens (%)", "ylim": [0.0, 74.0], "yticks": [0, 35, 70], "show_values": false}

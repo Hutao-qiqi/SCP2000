@@ -1,0 +1,53 @@
+cff-version: 1.2.0
+title: "SCP2000: Resolving the phosphoproteome across scales directly from transcriptomes"
+message: "If you use SCP2000 in your research, please cite our paper."
+type: software
+authors:
+  - family-names: "Liu"
+    given-names: "Shuye"
+    orcid: "https://orcid.org/0009-0005-7261-7514"
+    email: "liushuye@whu.edu.cn"
+    affiliation: "Taikang Medical School (School of Basic Medical Sciences), Wuhan University"
+  - family-names: "Gong"
+    given-names: "Ke"
+    email: "kegong@whu.edu.cn"
+    affiliation: "Taikang Medical School (School of Basic Medical Sciences), Wuhan University"
+repository-code: "https://github.com/Hutao-qiqi/SCP2000"
+url: "https://scp2000.cloud"
+license: "Apache-2.0"
+doi: "10.5281/zenodo.25411523"
+preferred-citation:
+  type: article
+  title: "Virtual phosphoproteomics systematically maps kinase signaling and therapy response across human cancers"
+  authors:
+    - family-names: "Liu"
+      given-names: "Shuye"
+      orcid: "https://orcid.org/0009-0005-7261-7514"
+    - family-names: "Gong"
+      given-names: "Ke"
+  year: 2026
+  journal: "bioRxiv"
+  doi: "10.64898/2026.11.29.769864"
+  url: "https://www.biorxiv.org/content/10.64898/2026.11.29.769864v1"
+  notes: "bioRxiv v1 preprint title; revised manuscript title: Resolving the phosphoproteome across scales directly from transcriptomes"
+references:
+  - type: dataset
+    title: "SCP2000 Model Weights, Source Data, and Supplementary Tables"
+    authors:
+      - family-names: "Liu"
+        given-names: "Shuye"
+      - family-names: "Gong"
+        given-names: "Ke"
+    year: 2026
+    doi: "10.5281/zenodo.25411519"
+    license: "CC-BY-NC-4.0"
+  - type: dataset
+    title: "SCP2000 Atlas Cohort Registry and Metadata"
+    authors:
+      - family-names: "Liu"
+        given-names: "Shuye"
+      - family-names: "Gong"
+        given-names: "Ke"
+    year: 2026
+    doi: "10.5281/zenodo.23538499"
+    license: "CC-BY-NC-4.0"

@@ -1,0 +1,12 @@
+panel	legend	title	x_mm	y_mm	w_mm	h_mm	type	table	query	kwargs
+A	A		1.5	1.0	65.0	46.5	image	assets/figs6_clinical/out/Fig6_A_schematic_slot.png		{}
+B	B		69.5	1.0	103.0	46.5	heatmap_annotated	data/B_javelin_726_heatmap.tsv		"{""vmin"": -2.0, ""vmax"": 2.0}"
+C	C		1.5	50.5	63.0	48.0	km	data/C_2rct_km_matrix.tsv		"{""time_label"": ""Months"", ""surv_label"": ""PFS prob.""}"
+D	D		69.0	50.5	38.0	48.0	stacked_bar	data/D_immotion_recist.tsv		{}
+E	E		111.5	50.5	61.0	48.0	forest	data/E_interaction_forest.tsv		"{""ref_x"": 1.0, ""xlabel"": ""Interaction HR (95% CI)""}"
+F	F		1.5	101.5	171.0	40.5	box_summary	data/F_ispy2_12arms_box.tsv		"{""ylabel"": ""Score (z)"", ""xlabel"": """"}"
+G	G		1.5	145.0	84.0	37.0	heatmap_tile	data/G_drug_response_matrix.tsv		{}
+H	H		89.5	145.0	83.0	37.0	bar_grouped	data/H_cmi_pcr_benchmark.tsv		{}
+I	I		1.5	185.0	66.5	38.5	heatmap_tile	data/I_cf6_multiomics_matrix.tsv		{}
+J	J		71.0	185.0	34.5	38.5	bar_grouped	data/J_javelin_ihc.tsv		{}
+K	K		108.5	185.0	64.0	38.5	km	data/K_checkmate_2x2_km.tsv		"{""time_label"": ""OS (mo)"", ""surv_label"": ""OS prob.""}"

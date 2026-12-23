@@ -1,0 +1,22 @@
+Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
+===========================================================================
+
+Copyright (c) 2026 Shuye Liu and Ke Gong.
+
+All non-software data and model-parameter artifacts associated with SCP2000—
+including the pretrained three-seed ensemble weights (`scp2000_frozen_ensemble.pt`,
+`DOI: 10.5281/zenodo.25411519`), curated Source Data tables and workbooks,
+publication figures, and the authors' original annotations and inferred
+phosphoproteomic profiles in the SCP2000 Atlas (`https://scp2000.cloud`,
+`DOI: 10.5281/zenodo.23538499`)—are licensed under the unmodified Creative
+Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0).
+
+Underlying third-party public and controlled-access cohorts remain subject to
+the licenses, citation requirements, and Data Use Agreements of their respective
+originating repositories. Text and Data Mining (TDM) rights are expressly
+reserved pursuant to Article 4(3) of Directive (EU) 2019/790 (see `NOTICE`).
+
+Canonical Legal Code:
+https://creativecommons.org/licenses/by-nc/4.0/legalcode.txt
+Human-Readable Deed:
+https://creativecommons.org/licenses/by-nc/4.0/
