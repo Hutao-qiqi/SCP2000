@@ -1,6 +1,6 @@
 """Supplementary Figure 1: SCP2000 architecture, laid out after AlphaGenome Extended Data Fig. 1.
 Source of every block: docs/SCP2000_MODEL_METHODOLOGY_AND_SC_SPATIAL_BENCHMARK.md (SCP2000, feat/human-shared-program), section 1.
-Writes FigureS1_arch_v1.drawio; export on the host with export_figS1_arch.sh."""
+Generates FigS1.drawio XML architecture diagram (open or export via Diagrams.net / `drawio -x -f pdf FigS1.drawio`)."""
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape

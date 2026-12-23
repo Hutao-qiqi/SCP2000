@@ -11,12 +11,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-STUDIO = Path("./data/experiments/figure_studio")
-sys.path.insert(0, str(STUDIO))
-from lib.py import fs
-
-FIG_DIR = STUDIO / "figures" / "Fig6"
-DATA_DIR = FIG_DIR / "data"
+HERE = Path(__file__).resolve().parent
+FS_ROOT = HERE.parent.parent
+STUDIO = FS_ROOT
+FIG_DIR = HERE
+DATA_DIR = HERE / "data"
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("FS_FIG", "Fig6")
+if str(HERE.parent / "_lib") not in sys.path:
+    sys.path.insert(0, str(HERE.parent / "_lib"))
+import fs_tokens as fs
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 os.environ["FS_FIG"] = "Fig6"
 

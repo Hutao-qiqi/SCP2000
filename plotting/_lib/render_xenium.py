@@ -1,3 +1,4 @@
+import os
 """Xenium v2 display from the original 690,322 coordinates, fixed ROI and channel transforms."""
 from functools import lru_cache
 import json, tifffile, hashlib, os
@@ -5,7 +6,7 @@ import numpy as np
 from pathlib import Path
 from scipy.ndimage import gaussian_filter
 ROOT = Path(os.environ.get("SCP_ROOT", Path(__file__).resolve().parents[4]))
-XEN_V2_DIR = Path(os.environ.get("SCP_XENIUM_DIR", ROOT / "experiments/expert_runs/exp_v2_20261214_032945_flt4_xenium_ccrcc_690k_v4/v0"))
+XEN_V2_DIR = Path(os.environ.get("SCP_XENIUM_DIR", ROOT / (os.environ.get("SCP2000_INTERMEDIATES_ROOT", "experiments/expert_runs") + "/exp_v2_20261214_032945_flt4_xenium_ccrcc_690k_v4/v0")))
 HE_OME = Path(os.environ.get("SCP_XENIUM_HE", ROOT / "01_data/01_raw/spatial/xenium_ccrcc_10x/Xenium_V1_Human_Clear_Cell_Renal_Cell_Carcinoma_FFPE_Protein_he_image.ome.tif"))
 
 
