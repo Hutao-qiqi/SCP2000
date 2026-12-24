@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0, "./external_data/experiments/figure_studio/lib/py"); import fs_tokens as fs; fs.apply()
+import sys; from pathlib import Path as _PathlibPath; _LIB_HERE = str(_PathlibPath(__file__).resolve().parent); (_LIB_HERE not in sys.path) and sys.path.insert(0, _LIB_HERE); import fs_tokens as fs; fs.apply()
 """
 Extended DataFrame-driven single-panel reference chart library (02..45) for SCP2000 Figure Studio.
 Every function accepts a fixed-column pandas DataFrame `df` as first argument and returns `ax`.

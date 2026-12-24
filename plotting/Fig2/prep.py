@@ -212,9 +212,9 @@ for m_lbl, m_key, m_col in [
 pd.DataFrame(f_bar_rows).to_csv(D / "F_94claims_rep_bars.tsv", sep="\t", index=False)
 
 c1_clean = t_cm_cont.copy()
-c1_clean["space"] = c1_clean["space"].replace({
+c1_clean["space"] = c1_clean["space"].astype(str).str.replace("\u2212", "-", regex=False).replace({
     "Total Y (+F0)":   "Total phospho",
-    "Pure D = Y − F0": "Catalytic phospho",
+    "Pure D = Y - F0": "Catalytic phospho",
 })
 c1_clean.to_csv(D / "C1_crossmodal_contour.tsv", sep="\t", index=False)
 

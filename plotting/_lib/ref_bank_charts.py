@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0, "./external_data/experiments/figure_studio/lib/py"); import fs_tokens as fs; fs.apply()
+import sys; from pathlib import Path as _PathlibPath; _LIB_HERE = str(_PathlibPath(__file__).resolve().parent); (_LIB_HERE not in sys.path) and sys.path.insert(0, _LIB_HERE); import fs_tokens as fs; fs.apply()
 """
 Reusable DataFrame-driven single-panel reference chart functions for SCP2000 Figure Studio.
 Every function accepts a fixed-column pandas DataFrame `df` as first argument and returns `ax`
@@ -15,7 +15,7 @@ from matplotlib.colors import LinearSegmentedColormap, to_rgb, to_hex
 
 INK = fs.INK
 
-# Standard non-method category palette (PsychAD brain cell classes: EN, IN, Oligo, Astro, OPC, Immune/Micro, Endo, Mural)
+# Standard non-method category palette (generic cell-class fallback colors)
 BRAIN_PALETTE = {
     "EN": "#1E88C8",
     "IN": "#1B9E77",
@@ -195,27 +195,29 @@ def plot_faceted_genotype_violin(
         dax = fig.add_axes([x0 + 0.06 * W, 0.03, 0.88 * W, 0.20])
         dax.set_xlim(0, 1); dax.set_ylim(0, 1); dax.axis("off")
         dax.add_patch(Rectangle((0, 0), 1, 1, facecolor="#EAE0D0", edgecolor="none"))
-        dax.text(0.14, 0.76, dag_spec.get("snp", "rs2120461"), ha="center", va="center", fontsize=5.8, color=INK)
-        dax.text(0.45, 0.76, dag_spec.get("cis", "RERE"), ha="center", va="center", fontsize=5.8, fontstyle="italic", color=INK)
-        dax.text(0.84, 0.76, dag_spec.get("trans", "AUTS2"), ha="center", va="center", fontsize=5.8, fontstyle="italic", color=INK)
-        dax.text(0.65, 0.16, dag_spec.get("trait", "SCZ"), ha="center", va="center", fontsize=5.8, color=INK)
+        dax.text(0.14, 0.76, str(dag_spec.get("snp", "")), ha="center", va="center", fontsize=5.8, color=INK)
+        dax.text(0.45, 0.76, str(dag_spec.get("cis", "")), ha="center", va="center", fontsize=5.8, fontstyle="italic", color=INK)
+        dax.text(0.84, 0.76, str(dag_spec.get("trans", "")), ha="center", va="center", fontsize=5.8, fontstyle="italic", color=INK)
+        dax.text(0.65, 0.16, str(dag_spec.get("trait", "")), ha="center", va="center", fontsize=5.8, color=INK)
         dax.annotate("", xy=(0.37, 0.76), xytext=(0.24, 0.76), arrowprops=dict(arrowstyle="->", lw=0.65, color=INK))
         dax.annotate("", xy=(0.75, 0.76), xytext=(0.53, 0.76), arrowprops=dict(arrowstyle="->", lw=0.65, color=INK))
         dax.annotate("", xy=(0.62, 0.26), xytext=(0.48, 0.66), arrowprops=dict(arrowstyle="->", lw=0.65, color=INK))
         dax.annotate("", xy=(0.68, 0.26), xytext=(0.82, 0.66), arrowprops=dict(arrowstyle="->", lw=0.65, color=INK))
-        dax.text(0.32, 0.34, f"Coloc. posterior = {dag_spec.get('pp1', '0.70')}", ha="center", fontsize=5.2, color="#DC2626")
-        dax.text(0.84, 0.34, str(dag_spec.get("pp2", "0.68")), ha="center", fontsize=5.2, color="#DC2626")
+        if dag_spec.get("pp1") is not None:
+            dax.text(0.32, 0.34, f"Coloc. posterior = {dag_spec['pp1']}", ha="center", fontsize=5.2, color="#DC2626")
+        if dag_spec.get("pp2") is not None:
+            dax.text(0.84, 0.34, str(dag_spec["pp2"]), ha="center", fontsize=5.2, color="#DC2626")
 
     if panel_letter:
         fig.text(0.02, 0.94, panel_letter.lower(), fontsize=9.5, fontweight="bold", color=INK)
     return first_ax
 
-# Re-export all plot_* functions from ref_bank_fix_a, ref_bank_fix_b, and ref_bank_ext
-# (ref_bank_ext loaded last so VirTues new/upgraded functions are never overwritten)
+# Re-export all plot_* functions from ref_bank_fix_a and ref_bank_ext
+# (ref_bank_ext loaded last so upgraded functions are never overwritten)
 import ref_bank_fix_a as _ref_bank_fix_a
 import ref_bank_ext as _ref_bank_ext
 
-for _mod in (_ref_bank_fix_a, _ref_bank_fix_b, _ref_bank_ext):
+for _mod in (_ref_bank_fix_a, _ref_bank_ext):
     for _fn_name in dir(_mod):
         if _fn_name.startswith("plot_") and callable(getattr(_mod, _fn_name)):
             globals()[_fn_name] = getattr(_mod, _fn_name)

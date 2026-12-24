@@ -19,6 +19,7 @@ import csv
 import json
 import os
 from pathlib import Path
+import re
 import sys
 from typing import Any
 
@@ -42,20 +43,138 @@ REQUIRED_COLS = ("panel", "legend", "title", "x_mm", "y_mm", "w_mm", "h_mm", "ty
 EXCEL_TAB_MAX_LEN = 31
 
 
-def _resolve_curated_panels_dir(cli_source_data: Path | None = None) -> Path | None:
-    roots = []
+_XLSX_SHEET_CACHE: dict[Path, list[str]] = {}
+_NON_DATA_SHEETS = {"readme", "index", "contents", "toc", "overview", "legend", "notes", "summary"}
+TableRef = Path | tuple[Path, str]
+
+
+def _resolve_source_data(cli_source_data: Path | None = None) -> tuple[Path | None, list[Path]]:
+    """Return (curated_tsv_dir, xlsx_workbooks) from CLI, FS_PANELS_ROOT, or defaults."""
+    roots: list[Path] = []
     if cli_source_data is not None:
         roots.append(Path(cli_source_data).expanduser().resolve())
     env_root = os.environ.get("FS_PANELS_ROOT", "").strip()
     if env_root:
         roots.append(Path(env_root).expanduser().resolve())
     roots.extend([HERE.parent / "curated_panels", HERE.parents[1] / "curated_panels" if len(HERE.parents) > 1 else HERE])
+
+    curated_dir: Path | None = None
+    xlsx_files: list[Path] = []
     for r in roots:
-        if (r / "curated_panels").is_dir():
-            return (r / "curated_panels").resolve()
-        if r.is_dir() and any(r.glob("Fig*.tsv")):
-            return r.resolve()
-    return None
+        if r.is_file() and r.suffix.lower() in (".xlsx", ".xlsm"):
+            xlsx_files.append(r)
+            continue
+        if curated_dir is None:
+            if (r / "curated_panels").is_dir():
+                curated_dir = (r / "curated_panels").resolve()
+            elif r.is_dir() and any(r.glob("Fig*.tsv")):
+                curated_dir = r.resolve()
+        if r.is_dir() and not xlsx_files:
+            found = sorted(p for p in r.glob("*.xlsx") if p.is_file() and not p.name.startswith("~$"))
+            if not found:
+                found = sorted(p for p in r.glob("*/*.xlsx") if p.is_file() and not p.name.startswith("~$"))
+            if found:
+                xlsx_files = found
+        if curated_dir is not None or xlsx_files:
+            break
+    return curated_dir, xlsx_files
+
+
+def _resolve_curated_panels_dir(cli_source_data: Path | None = None) -> Path | None:
+    curated_dir, _ = _resolve_source_data(cli_source_data)
+    return curated_dir
+
+
+def _xlsx_matches_fig(xlsx_path: Path, fig_id: str) -> bool:
+    stem = xlsx_path.stem
+    tag = fig_id.replace("Fig", "")
+    # Exact token match: e.g. Fig6 matches Figure_6 / Fig6 / Figure6, but not Fig60 or FigS6
+    pat = rf"(?<![A-Za-z0-9])(?:Figure|Fig)[ _-]*{re.escape(tag)}(?![A-Za-z0-9])"
+    return re.search(pat, stem, flags=re.IGNORECASE) is not None
+
+
+def _get_xlsx_sheets(xlsx_path: Path) -> list[str]:
+    if xlsx_path not in _XLSX_SHEET_CACHE:
+        import openpyxl  # noqa: PLC0415
+        wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
+        try:
+            _XLSX_SHEET_CACHE[xlsx_path] = list(wb.sheetnames)
+        finally:
+            wb.close()
+    return _XLSX_SHEET_CACHE[xlsx_path]
+
+
+def _read_table_ref(ref: TableRef) -> pd.DataFrame:
+    na_vals = ["", "NaN", "nan", "NA", "N/A"]
+    if isinstance(ref, tuple):
+        xlsx_path, sheet_name = ref
+        return pd.read_excel(xlsx_path, sheet_name=sheet_name, keep_default_na=False, na_values=na_vals)
+    return pd.read_csv(
+        ref,
+        sep="\t" if ref.suffix in (".tsv", ".txt") else ",",
+        keep_default_na=False,
+        na_values=na_vals,
+    )
+
+
+def _format_table_ref(ref: TableRef) -> str:
+    if isinstance(ref, tuple):
+        return f"{ref[0]}#{ref[1]}"
+    return str(ref)
+
+
+def _match_candidate_stem(
+    bases: list[str],
+    fig_id: str,
+    panel_let: str,
+    index: dict[str, Any],
+    *,
+    is_xlsx: bool = False,
+) -> Any | None:
+    cands = []
+    for b in bases:
+        cands.append(b)
+        if len(b) > EXCEL_TAB_MAX_LEN:
+            cands.append(b[:EXCEL_TAB_MAX_LEN])
+    for c in cands:
+        key = c.lower()
+        if key in index:
+            return index[key]
+
+    # When matching inside a figure-specific Excel workbook, tabs may omit the FigX_ prefix
+    if is_xlsx:
+        fig_pref_re = re.compile(rf"^{re.escape(fig_id)}[_ ]*", flags=re.IGNORECASE)
+        stripped_bases = []
+        for b in bases:
+            sb = fig_pref_re.sub("", b)
+            if sb and sb != b:
+                stripped_bases.append(sb)
+                if len(sb) > EXCEL_TAB_MAX_LEN:
+                    stripped_bases.append(sb[:EXCEL_TAB_MAX_LEN])
+        for c in stripped_bases:
+            key = c.lower()
+            if key in index:
+                return index[key]
+
+    fig_pref = f"{fig_id}_".lower()
+    best: tuple[int, int, Any] | None = None
+    target_lows = [b.lower() for b in bases[:2]] if panel_let else [bases[0].lower()]
+    if is_xlsx:
+        target_lows = list(dict.fromkeys(target_lows + [t[len(fig_pref):] for t in target_lows if t.startswith(fig_pref)]))
+    for low_stem, val in index.items():
+        if not is_xlsx and not low_stem.startswith(fig_pref):
+            continue
+        if is_xlsx and low_stem in _NON_DATA_SHEETS:
+            continue
+        for t_low in target_lows:
+            common = len(os.path.commonprefix([low_stem, t_low]))
+            shorter = min(len(low_stem), len(t_low))
+            min_len = 6 if is_xlsx else min(16, len(fig_pref) + 4)
+            if (t_low.startswith(low_stem) or low_stem.startswith(t_low)) and shorter >= min_len:
+                score = (common, -abs(len(low_stem) - len(t_low)))
+                if best is None or score > (best[0], best[1]):
+                    best = (score[0], score[1], val)
+    return best[2] if best is not None else None
 
 
 def resolve_panel_table(
@@ -63,7 +182,8 @@ def resolve_panel_table(
     fig_dir: Path,
     row: dict[str, str],
     curated_dir: Path | None = None,
-) -> Path | None:
+    xlsx_files: list[Path] | None = None,
+) -> TableRef | None:
     tab_raw = (row.get("table") or "").strip()
     if not tab_raw:
         return None
@@ -73,7 +193,7 @@ def resolve_panel_table(
     in_data = fig_dir / "data" / Path(tab_raw).name
     if in_data.is_file():
         return in_data
-    if (row.get("type") or "").strip() == "image" or curated_dir is None or not curated_dir.is_dir():
+    if (row.get("type") or "").strip() == "image":
         return None
 
     stem = Path(tab_raw).stem
@@ -84,28 +204,28 @@ def resolve_panel_table(
     bases.append(f"{fig_id}_{stem}")
     bases.append(stem)
 
-    tsv_index = {p.name.lower(): p for p in curated_dir.glob("*.tsv") if p.is_file()}
-    cands = [f"{b}.tsv" for b in bases] + [f"{b[:EXCEL_TAB_MAX_LEN]}.tsv" for b in bases if len(b) > EXCEL_TAB_MAX_LEN]
-    for c in cands:
-        if c.lower() in tsv_index:
-            return tsv_index[c.lower()]
+    if curated_dir is not None and curated_dir.is_dir():
+        tsv_index = {p.stem.lower(): p for p in curated_dir.glob("*.tsv") if p.is_file()}
+        hit = _match_candidate_stem(bases, fig_id, panel_let, tsv_index, is_xlsx=False)
+        if hit is not None:
+            return hit
 
-    fig_pref = f"{fig_id}_".lower()
-    best: tuple[int, int, Path] | None = None
-    target_lows = [b.lower() for b in bases[:2]] if panel_let else [bases[0].lower()]
-    for low_name, path in tsv_index.items():
-        if not low_name.startswith(fig_pref):
-            continue
-        c_stem = path.stem.lower()
-        for t_low in target_lows:
-            common = len(os.path.commonprefix([c_stem, t_low]))
-            shorter = min(len(c_stem), len(t_low))
-            if (t_low.startswith(c_stem) or c_stem.startswith(t_low)) and shorter >= min(16, len(fig_pref) + 4):
-                score = (common, -abs(len(c_stem) - len(t_low)))
-                if best is None or score > (best[0], best[1]):
-                    best = (score[0], score[1], path)
-    if best is not None:
-        return best[2]
+    if xlsx_files:
+        # Prefer workbooks matching this figure ID; only fall back to others if unmatched
+        fig_books = [xp for xp in xlsx_files if _xlsx_matches_fig(xp, fig_id)]
+        other_books = [xp for xp in xlsx_files if xp not in fig_books]
+        for book_group, is_fig_specific in ((fig_books, True), (other_books, False)):
+            if not book_group:
+                continue
+            sheet_index: dict[str, tuple[Path, str]] = {}
+            for xp in book_group:
+                for sh in _get_xlsx_sheets(xp):
+                    key = sh.lower()
+                    if key not in _NON_DATA_SHEETS and key not in sheet_index:
+                        sheet_index[key] = (xp, sh)
+            hit = _match_candidate_stem(bases, fig_id, panel_let, sheet_index, is_xlsx=is_fig_specific)
+            if hit is not None:
+                return hit
     return None
 
 
@@ -127,11 +247,12 @@ def validate_layout(
     fig_dir: Path,
     *,
     curated_dir: Path | None = None,
+    xlsx_files: list[Path] | None = None,
     skip_missing_images: bool = False,
-) -> dict[int, Path | None]:
+) -> dict[int, TableRef | None]:
     known_types = set(masters.TYPES) | {"image"}
     errs = []
-    resolved_map: dict[int, Path | None] = {}
+    resolved_map: dict[int, TableRef | None] = {}
     for idx, r in enumerate(rows, start=2):
         t = (r.get("type") or "").strip()
         if t not in known_types:
@@ -141,7 +262,7 @@ def validate_layout(
         elif fig_id == "Fig4" and (r.get("panel") or "") in set("IJKLMN"):
             resolved_map[idx] = None
         else:
-            resolved = resolve_panel_table(fig_id, fig_dir, r, curated_dir=curated_dir)
+            resolved = resolve_panel_table(fig_id, fig_dir, r, curated_dir=curated_dir, xlsx_files=xlsx_files)
             resolved_map[idx] = resolved
             if resolved is None:
                 if t == "image" and skip_missing_images:
@@ -169,20 +290,33 @@ def compose_one(
     dpi: int | None = None,
     source_data: Path | None = None,
     skip_missing_images: bool = False,
+    dry_run: bool = False,
 ) -> tuple[Path, Path]:
     fig_dir = HERE / fig_id
     if not fig_dir.is_dir():
         raise FileNotFoundError(f"Figure directory not found: {fig_dir}")
     out = out_dir if out_dir is not None else Path(os.environ.get("FS_OUT_DIR", str(fig_dir / "out")))
-    out.mkdir(parents=True, exist_ok=True)
-    curated_dir = _resolve_curated_panels_dir(source_data)
+    if not dry_run:
+        out.mkdir(parents=True, exist_ok=True)
+    curated_dir, xlsx_files = _resolve_source_data(source_data)
 
     os.environ["FS_FIG"] = fig_id
     fs.apply(out_dir=str(out))
     rows = read_layout(fig_dir)
     resolved_map = validate_layout(
-        fig_id, rows, fig_dir, curated_dir=curated_dir, skip_missing_images=skip_missing_images
+        fig_id,
+        rows,
+        fig_dir,
+        curated_dir=curated_dir,
+        xlsx_files=xlsx_files,
+        skip_missing_images=skip_missing_images,
     )
+    if dry_run:
+        for idx, r in enumerate(rows, start=2):
+            ref = resolved_map.get(idx)
+            ref_s = _format_table_ref(ref) if ref is not None else "<missing/skipped>"
+            print(f"  [DRY-RUN] {fig_id} panel={r.get('panel') or '-':2s} type={r['type']:18s} -> {ref_s}")
+        return out / f"{fig_id}.pdf", out / f"{fig_id}.png"
 
     meta_path = fig_dir / "data" / "PANEL_META.json"
     panel_meta: dict[str, Any] = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.is_file() else {}
@@ -195,7 +329,7 @@ def compose_one(
         x, y, w, h = (float(r[k]) for k in ("x_mm", "y_mm", "w_mm", "h_mm"))
         tab = resolved_map.get(idx)
         if tab is not None:
-            used.append(str(tab))
+            used.append(_format_table_ref(tab))
         row_title = meta_row.pop("title", None) or r.get("title")
         title_h = 4.2 if row_title else ((0.4 if r["type"] == "embedding" else 3.2) if r.get("panel") else 0.0)
         if fig_id == "Fig7" and r["type"] == "image":
@@ -227,10 +361,10 @@ def compose_one(
                 ax.text(0.5, 0.5, "Schematic asset:\n" + Path(r["table"]).name,
                         ha="center", va="center", fontsize=6.5, color="#6B7280", transform=ax.transAxes)
                 continue
-            assert tab is not None
+            assert isinstance(tab, Path)
             ax.imshow(Image.open(tab), **({"interpolation": "lanczos"} if fig_id in {f"Fig{i}" for i in range(2, 8)} else {}))
             ax.axis("off")
-            vec_p = Path(tab).with_suffix(".vec.json")
+            vec_p = tab.with_suffix(".vec.json")
             if vec_p.is_file():
                 vec = json.loads(vec_p.read_text(encoding="utf-8"))
                 vw, vh = float(vec["w_mm"]), float(vec["h_mm"])
@@ -256,12 +390,7 @@ def compose_one(
                     ax.text(txt["x"], txt["y"], txt["s"], **kw_t)
         else:
             assert tab is not None
-            df = pd.read_csv(
-                tab,
-                sep="\t" if tab.suffix in (".tsv", ".txt") else ",",
-                keep_default_na=False,
-                na_values=["", "NaN", "nan", "NA", "N/A"],
-            )
+            df = _read_table_ref(tab)
             if r.get("query"):
                 df = df.query(r["query"])
             kw = json.loads(r["kwargs"]) if r.get("kwargs") else {}
@@ -298,8 +427,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("figures", nargs="+", help="Figure folder ID(s), e.g. FigS2 Fig5")
     ap.add_argument("--out-dir", type=Path, default=None, help="Optional output directory override")
     ap.add_argument("--dpi", type=int, default=None, help="Optional PNG raster DPI override (default: 300; 600 for Fig4)")
-    ap.add_argument("--source-data", type=Path, default=None, help="Path to unpacked Source Data root or curated_panels/")
+    ap.add_argument("--source-data", type=Path, default=None, help="Path to unpacked Source Data root, curated_panels/, or directory/file of Source_Data_Figure_*.xlsx")
     ap.add_argument("--skip-missing-images", action="store_true", help="Render labeled placeholders for unrendered schematic PNGs")
+    ap.add_argument("--dry-run", action="store_true", help="Validate LAYOUT.tsv and table/sheet resolution without rendering")
     args = ap.parse_args(argv)
     for fig_id in args.figures:
         pdf_p, png_p = compose_one(
@@ -308,8 +438,12 @@ def main(argv: list[str] | None = None) -> int:
             dpi=args.dpi,
             source_data=args.source_data,
             skip_missing_images=args.skip_missing_images,
+            dry_run=args.dry_run,
         )
-        print(f"OK: {fig_id} -> {pdf_p}, {png_p}")
+        if args.dry_run:
+            print(f"OK (dry-run): {fig_id}")
+        else:
+            print(f"OK: {fig_id} -> {pdf_p}, {png_p}")
     return 0
 
 

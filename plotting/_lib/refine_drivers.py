@@ -73,7 +73,15 @@ def refine(fig, table_root):
     _ax3c.set_xticklabels(["WT", "KRAS"], fontsize=6.5, fontweight="bold", color="#223650")
     _ax3c.get_xticklabels()[1].set_color("#047F71")
     _ax3c.set_ylabel("RAF1−BRAF CRISPR z", fontsize=6.5, color="#223650", labelpad=1.2)
-    _ax3c.text(0.96, 0.96, "d = 0.55", transform=_ax3c.transAxes, ha="right", va="top", fontsize=6.5, color="#223650")
+    _v_wt = _df_3c[_df_3c["row"] == "WT"]["value"].dropna().to_numpy(float)
+    _v_kr = _df_3c[_df_3c["row"] == "KRAS"]["value"].dropna().to_numpy(float)
+    if len(_v_wt) > 1 and len(_v_kr) > 1:
+        _sp = np.sqrt(((len(_v_wt) - 1) * np.var(_v_wt, ddof=1) + (len(_v_kr) - 1) * np.var(_v_kr, ddof=1)) / (len(_v_wt) + len(_v_kr) - 2))
+        _d_val = (np.mean(_v_kr) - np.mean(_v_wt)) / _sp if _sp > 0 else np.nan
+    else:
+        _d_val = np.nan
+    _d_lbl = f"d = {_d_val:.2f}".replace("-", "−") if np.isfinite(_d_val) else "d = n/a"
+    _ax3c.text(0.96, 0.96, _d_lbl, transform=_ax3c.transAxes, ha="right", va="top", fontsize=6.5, color="#223650")
     _ax3c.spines["top"].set_visible(False)
     _ax3c.spines["right"].set_visible(False)
     _ax3c.spines["left"].set_visible(True)

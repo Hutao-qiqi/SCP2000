@@ -564,8 +564,9 @@ def refine(fig, data_dir):
 
     ax_hp.set_ylim(len(df_h) - 0.45, -0.55)
     ax_hp.set_xlim(0, 66)
-    ax_hp.set_xticks([0, 20, 35.6, 50])
-    ax_hp.set_xticklabels(["0", "20", "35.6", "50"])
+    _obs_tick = round(obs_p, 1)
+    ax_hp.set_xticks([0, 20, _obs_tick, 50])
+    ax_hp.set_xticklabels(["0", "20", f"{_obs_tick:.1f}", "50"])
     ax_hp.set_yticks(ys_h)
     ax_hp.set_yticklabels([])
     ax_hp.set_xlabel("Estimated pCR (%)", fontsize=6.5, color=INK, labelpad=1.5)

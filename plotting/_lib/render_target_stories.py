@@ -556,7 +556,10 @@ def render(fig,root,rows):
     acmb.set_yticks([0.0,0.5,1.0]); acmb.set_yticklabels([]); acmb.set_xticks([0,12,24])
     acmb.set_xlabel("Months",fontsize=6.5,labelpad=0.6)
     text(fig,54.0,119.3,"FLT4-high / p-VEGFR3-low\n(n = 92)",ha="center",sz=6.5,c=INK)
-    acmb.text(0.96,0.95,f"HR = {float(eq.loc['RNA-Hi / Pho-Lo','hr']):.2f}\nP = 0.008",ha="right",va="top",transform=acmb.transAxes,fontsize=6.5,color=R)
+    _eq_rw=eq.loc['RNA-Hi / Pho-Lo']
+    _eq_p=float(_eq_rw['p_val']) if ('p_val' in _eq_rw.index and pd.notna(_eq_rw['p_val'])) else np.nan
+    _eq_txt=_fmt_hr_p(_eq_rw['hr'], _eq_p) if np.isfinite(_eq_p) else f"HR = {float(_eq_rw['hr']):.2f}"
+    acmb.text(0.96,0.95,_eq_txt,ha="right",va="top",transform=acmb.transAxes,fontsize=6.5,color=R)
     for klbl,kcol,kyy in [("Combo",R,0.65),("Sunitinib","#64748B",0.53)]:
         acmb.plot([0.45,0.56],[kyy,kyy],color=kcol,lw=1.25,transform=acmb.transAxes,zorder=5)
         acmb.text(0.59,kyy,klbl,ha="left",va="center",transform=acmb.transAxes,fontsize=6.5,color=INK,zorder=5)

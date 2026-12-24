@@ -39,6 +39,10 @@ C_POS = "#C94F50"       # Positive r
 C_NEG = "#386AB0"       # Negative r
 
 
+def _norm_minus(val: object) -> str:
+    return str(val).replace("\u2212", "-")
+
+
 def zscore_1d(arr: np.ndarray) -> np.ndarray:
     a = np.asarray(arr, dtype=float)
     mu = np.nanmean(a)
@@ -92,15 +96,19 @@ def km_curve(times: np.ndarray, events: np.ndarray):
 
 
 def live_hr_logrank(df: pd.DataFrame, arm_col: str, t_col: str, e_col: str):
-    from lifelines import CoxPHFitter
+    from fast_stratified_cox import fit_stratified_cox_fast
     from lifelines.statistics import logrank_test
     sub = df[[arm_col, t_col, e_col]].dropna().copy()
     sub[arm_col] = sub[arm_col].astype(float)
     sub[t_col] = sub[t_col].astype(float)
     sub[e_col] = sub[e_col].astype(int)
-    cph = CoxPHFitter()
-    cph.fit(sub, duration_col=t_col, event_col=e_col)
-    hr = float(np.exp(cph.params_[arm_col]))
+    res_cox = fit_stratified_cox_fast(
+        sub[t_col].to_numpy(float),
+        sub[e_col].to_numpy(int),
+        sub[[arm_col]].to_numpy(float),
+        l2_reg=1e-6,
+    )
+    hr = float(res_cox["hr"][0]) if "hr" in res_cox else float(np.exp(res_cox["beta"][0]))
     g1 = sub[sub[arm_col] == 1]
     g0 = sub[sub[arm_col] == 0]
     lr = logrank_test(g1[t_col], g0[t_col], event_observed_A=g1[e_col], event_observed_B=g0[e_col])
@@ -268,17 +276,17 @@ pd.DataFrame(d_rows).to_csv(DATA_DIR / "D_immotion_recist.tsv", sep="\t", index=
 # ==============================================================================
 def jc_row(tpat: str, mpat: str, ipat: str):
     m = (
-        t_jcox["trial"].astype(str).str.contains(tpat, regex=False)
-        & t_jcox["model_specification"].astype(str).str.contains(mpat, regex=False)
-        & t_jcox["interaction_term"].astype(str).str.contains(ipat, regex=False)
+        t_jcox["trial"].map(_norm_minus).str.contains(_norm_minus(tpat), regex=False)
+        & t_jcox["model_specification"].map(_norm_minus).str.contains(_norm_minus(mpat), regex=False)
+        & t_jcox["interaction_term"].map(_norm_minus).str.contains(_norm_minus(ipat), regex=False)
     )
     return t_jcox[m].iloc[0]
 
 
 def nc_row(tpat: str, bpat: str):
     m = (
-        t_ncox["trial"].astype(str).str.contains(tpat, regex=False)
-        & t_ncox["biomarker"].astype(str).str.contains(bpat, regex=False)
+        t_ncox["trial"].map(_norm_minus).str.contains(_norm_minus(tpat), regex=False)
+        & t_ncox["biomarker"].map(_norm_minus).str.contains(_norm_minus(bpat), regex=False)
     )
     return t_ncox[m].iloc[0]
 
@@ -344,14 +352,16 @@ arms11_df = t_ispy_arm[t_ispy_arm["row_scope"].astype(str).str.startswith("Prima
 
 
 def lookup_arm(afull: str):
-    if afull == "Paclitaxel":
+    afull_n = _norm_minus(afull)
+    arm_ids_n = arms11_df["arm_id"].map(_norm_minus)
+    if afull_n == "Paclitaxel":
         hit = t_ispy_arm[t_ispy_arm["row_scope"].astype(str).str.contains("Standard_Chemotherapy", regex=False)]
-    elif "MK-2206 + Trastuzumab" in afull:
-        hit = arms11_df[arms11_df["arm_id"].astype(str).str.contains("MK-2206 + Trastuzumab", regex=False)]
-    elif afull == "Paclitaxel + MK-2206":
-        hit = arms11_df[arms11_df["arm_id"].astype(str).str.contains("HER2-Negative", regex=False)]
+    elif "MK-2206 + Trastuzumab" in afull_n:
+        hit = arms11_df[arm_ids_n.str.contains("MK-2206 + Trastuzumab", regex=False)]
+    elif afull_n == "Paclitaxel + MK-2206":
+        hit = arms11_df[arm_ids_n.str.contains("HER2-Negative", regex=False)]
     else:
-        hit = arms11_df[arms11_df["arm_id"] == afull]
+        hit = arms11_df[arm_ids_n == afull_n]
     return hit.iloc[0]
 
 
@@ -401,7 +411,7 @@ g_arm_map = [
     ("Paclitaxel + Pembrolizumab",            "Pembrolizumab"),
     ("Paclitaxel + ABT 888 + Carboplatin",    "Veliparib"),
     ("Paclitaxel + MK-2206 + Trastuzumab",    "MK-2206 (HER2+)"),
-    ("Paclitaxel + MK-2206",                  "MK-2206 (HER2−)"),
+    ("Paclitaxel + MK-2206",                  "MK-2206 (HER2-)"),
     ("Paclitaxel + Ganitumab",                "Ganitumab"),
     ("Paclitaxel + AMG 386",                  "Trebananib"),
     ("Paclitaxel + Ganetespib",               "Ganetespib"),
@@ -435,13 +445,13 @@ rea_map = [
     ("Substrate",        "Substrate RNA",  C_GRAY),
     ("Random",           "Random",         C_GRAY),
 ]
-obs_pcr = float(t_ispy_rea["observed_trial_pcr_pct"].iloc[0])
 h_rows = []
 for pat, lbl, col in rea_map:
-    hit = t_ispy_rea[t_ispy_rea["method"].astype(str).str.contains(pat, case=False, regex=False)]
+    hit = t_ispy_rea[t_ispy_rea["method"].map(_norm_minus).str.contains(_norm_minus(pat), case=False, regex=False)]
     if hit.empty:
         continue
     rw = hit.iloc[0]
+    row_obs_pcr = float(rw["observed_trial_pcr_pct"]) if ("observed_trial_pcr_pct" in rw.index and pd.notna(rw["observed_trial_pcr_pct"])) else np.nan
     h_rows.append(dict(
         facet="ISPY2", group=lbl, item=lbl, subgroup="CMI", method="CMI",
         value=round(float(rw["weighted_mean_CMI_bits_given_HR_HER2_PAM50"]), 5),
@@ -449,7 +459,7 @@ for pat, lbl, col in rea_map:
         pcr_pct=round(float(rw["reallocated_DR_AIPW_pcr_pct"]), 2),
         ci_lo=round(float(rw["DR_AIPW_pcr_ci95_lo"]), 2),
         ci_hi=round(float(rw["DR_AIPW_pcr_ci95_hi"]), 2),
-        obs_pcr=round(obs_pcr, 2),
+        obs_pcr=round(row_obs_pcr, 2) if np.isfinite(row_obs_pcr) else np.nan,
         color=col,
     ))
 pd.DataFrame(h_rows).to_csv(DATA_DIR / "H_cmi_pcr_benchmark.tsv", sep="\t", index=False)

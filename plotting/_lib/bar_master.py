@@ -212,6 +212,22 @@ def plot(df, ax=None, figsize=(6.8, 4.6), ylabel="Per-site median Pearson r", xl
     top_mm, h_mm = (1 - bb[1] - bb[3]) * H, bb[3] * H
 
     d = df.copy()
+    _key_cols = [c for c in ("facet_row", "facet", "method") if c in d.columns]
+    if _key_cols and d.duplicated(subset=_key_cols).any():
+        _disambig = next((c for c in ("group", "item") if c in d.columns and d[c].notna().any()), None)
+        if _disambig is not None:
+            _fac_cols = [c for c in ("facet_row", "facet") if c in d.columns]
+            if d["method"].nunique(dropna=True) == 1 and not d.duplicated(subset=_fac_cols + [_disambig]).any():
+                # e.g., Fig6 H: single facet + single method key, distinct items in `group`/`item`
+                d["method"] = d[_disambig].astype(str)
+            elif not d.duplicated(subset=([c for c in ("facet_row",) if c in d.columns] + [_disambig, "method"])).any():
+                # e.g., Fig6 J: single facet, distinct groups with repeated method keys
+                d["facet"] = d[_disambig].astype(str)
+            else:
+                d["method"] = d["method"].astype(str) + " (" + d[_disambig].astype(str) + ")"
+        if d.duplicated(subset=_key_cols).any():
+            _seq = d.groupby(_key_cols, sort=False).cumcount()
+            d["method"] = [f"{m} #{k + 1}" if k > 0 else str(m) for m, k in zip(d["method"], _seq)]
     meths = list(dict.fromkeys(d["method"]))
     own = own or meths[-1]
     if own in meths:
@@ -336,7 +352,13 @@ def plot(df, ax=None, figsize=(6.8, 4.6), ylabel="Per-site median Pearson r", xl
             for _, rr in g.iterrows():
                 q1 = rr["q25"] if "q25" in g and pd.notna(rr.get("q25")) else float("nan")
                 q3 = rr["q75"] if "q75" in g and pd.notna(rr.get("q75")) else float("nan")
-                vals[rr.method] = (float(rr.value), float(q1), float(q3))
+                mk = rr.method
+                if mk in vals:
+                    _suffix = 2
+                    while f"{mk} #{_suffix}" in vals:
+                        _suffix += 1
+                    mk = f"{mk} #{_suffix}"
+                vals[mk] = (float(rr.value), float(q1), float(q3))
             br = None
             o = g[g.method == own]
             if len(o) and "bracket_vs" in g and pd.notna(o.iloc[0].get("bracket_vs")):

@@ -120,7 +120,15 @@ def render(fig, d, rows):
         edge = part.edge.to_numpy().reshape(nrows_j, ncols_j)
         comp = part.compartment.astype(str).to_numpy().reshape(nrows_j, ncols_j)
         top_j = y0 + i * (h_j + 1.20)
-        txt(jx + 2.45, top_j + h_j / 2, f'{grp} {"+2.23" if i == 0 else "−1.04"}',
+        _score_val = meta.get(grp, {}).get('score')
+        if _score_val is None and 'score' in part.columns and part['score'].notna().any():
+            _score_val = float(part['score'].dropna().iloc[0])
+        if _score_val is not None:
+            _score_lbl = f' {float(_score_val):+.2f}'.replace('-', '−')
+        else:
+            # Fallback only when `score` is absent from J_geometry.json and J_paired.tsv
+            _score_lbl = ' +2.23' if i == 0 else ' −1.04'
+        txt(jx + 2.45, top_j + h_j / 2, f'{grp}{_score_lbl}',
             red if i == 0 else blue, 'center', 6.55, True, rotation=90)
 
         for j, (name, lab) in enumerate([('he', 'H&E'), ('immune', 'Immune signaling'), ('stroma', 'Stromal barrier')]):
