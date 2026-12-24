@@ -160,11 +160,11 @@ c1_rows = [
     dict(
         facet=fac_l1000, method="scp_direct", label="SCP2000 (direct)", color=BLUE_C,
         value=float(np.median(auc_e)), q25=float(np.quantile(auc_e, 0.25)), q75=float(np.quantile(auc_e, 0.75)),
+        bracket_vs="mrna", star=bm.stars(p_l1000_direct),
     ),
     dict(
         facet=fac_l1000, method="scp_tr", label="SCP2000 (trans)", color=OWNC,
         value=float(np.median(auc_tr)), q25=float(np.quantile(auc_tr, 0.25)), q75=float(np.quantile(auc_tr, 0.75)),
-        bracket_vs="mrna", star=bm.stars(p_l1000_direct),
     ),
 ]
 put("C1_lincs_6h_target_bars.tsv", c1_rows)

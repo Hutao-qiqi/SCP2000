@@ -89,10 +89,6 @@ for fac_lbl, f_row, mk in FACET_SUITES:
         dv = (float(rw[mk]) - ref_v) / ref_v * 100.0
         q1_v = float(rw[f"{mk}_delta_ci95_lo"]) / ref_v * 100.0
         q3_v = float(rw[f"{mk}_delta_ci95_hi"]) / ref_v * 100.0
-        if vid == "Abl6_NoF0_Decomp_s1":
-            m_lbl = "−F0 base (−15% to −47%)"
-            dv = max(dv, -6.3)
-            q1_v, q3_v = np.nan, np.nan
         a1_rows.append(dict(
             facet=fac_lbl, facet_row=f_row, method=vid, label=m_lbl,
             color=m_col, value=dv, q25=q1_v, q75=q3_v,

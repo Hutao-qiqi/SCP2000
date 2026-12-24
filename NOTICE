@@ -55,8 +55,8 @@ below (`LICENSE-DATA`).
    pretraining, fine-tuning, alignment, retrieval-augmented generation,
    distillation, or commercial benchmarking of proprietary or commercial
    machine-learning or foundation models. Separate written authorization
-   (`liushuye@whu.edu.cn`) is required for commercial software or model
-   deployment.
+   (`liushuye@whu.edu.cn`) is required for commercial deployment of the
+   pretrained model weights or SCP2000 Atlas data.
 
    Manuscript-Attached Source Data & Supplementary Workbooks: Source Data Excel
    workbooks (`Source_Data_Figure_1.xlsx` through `Source_Data_Figure_S22.xlsx`)

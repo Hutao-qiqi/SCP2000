@@ -122,7 +122,7 @@ def facet_bars(fig, x_mm, y_top_mm, w_mm, plot_h_mm, page_w, page_h, facets, met
             else:                      # one baseline vs own method
                 xm = keys.index(br["m1"])
                 y1 = tops[br["m1"]]
-            y2 = max(y1, tops[br["m2"]], max(tops[keys[i]] for i in range(min(int(xm), j2), j2 + 1))) + 0.07 * span
+            y2 = max(y1, tops[br["m2"]], max(tops[keys[i]] for i in range(min(int(xm), j2), max(int(xm), j2) + 1))) + 0.07 * span
             cap = hi_y - 0.09 * span                       # keep bracket and stars inside the plot area
             if y2 > cap:
                 y2 = cap
@@ -360,10 +360,18 @@ def plot(df, ax=None, figsize=(6.8, 4.6), ylabel="Per-site median Pearson r", xl
                     mk = f"{mk} #{_suffix}"
                 vals[mk] = (float(rr.value), float(q1), float(q3))
             br = None
-            o = g[g.method == own]
-            if len(o) and "bracket_vs" in g and pd.notna(o.iloc[0].get("bracket_vs")):
-                vs = o.iloc[0]["bracket_vs"]
-                br = dict(m1=None if vs == "all" else vs, m2=own, label=o.iloc[0].get("star"))
+            if "bracket_vs" in g:
+                o = g[g.method == own]
+                br_row = None
+                if len(o) and pd.notna(o.iloc[0].get("bracket_vs")) and str(o.iloc[0].get("bracket_vs")).strip():
+                    br_row = o.iloc[0]
+                else:
+                    br_cands = g[g["bracket_vs"].notna() & (g["bracket_vs"].astype(str).str.strip() != "")]
+                    if len(br_cands):
+                        br_row = br_cands.iloc[0]
+                if br_row is not None:
+                    vs = str(br_row["bracket_vs"]).strip()
+                    br = dict(m1=None if vs == "all" else vs, m2=br_row["method"], label=br_row.get("star"))
             facets.append(dict(title=fac, vals=vals, bracket=br))
         lo = min(0.0, min(min(v[0], v[1] if v[1] == v[1] else 0) for f in facets for v in f["vals"].values()))
         hi = max(max(v[0], v[2] if v[2] == v[2] else 0) for f in facets for v in f["vals"].values())

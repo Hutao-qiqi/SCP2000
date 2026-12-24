@@ -1,5 +1,5 @@
 panel	legend	title	x_mm	y_mm	w_mm	h_mm	type	table	query	kwargs
-A	A	Module retraining ablation	1.5	1.0	103.5	82.5	bar_grouped	data/A_denovo_bars.tsv		"{""own"": ""__none__"", ""ylabel"": ""Change vs full model (%)"", ""ylim"": [[-6.6, 2.8], [-6.6, 2.2]], ""yticks"": [[-6, -4, -2, 0, 2], [-6, -4, -2, 0]], ""show_values"": false}"
+A	A	Module retraining ablation	1.5	1.0	103.5	82.5	bar_grouped	data/A_denovo_bars.tsv		"{""own"": ""__none__"", ""ylabel"": ""Change vs full model (%)"", ""show_values"": false}"
 B	B	Steady-state vs dynamic Pareto frontier	107.5	1.0	65.0	82.5	quadrant_scatter	data/B_denovo_pareto.tsv		"{""xlabel"": ""All-site median r"", ""ylabel"": ""85-drug inhibition (%)"", ""xlim"": [0.295, 0.455], ""ylim"": [69.2, 84.8], ""xticks"": [0.30, 0.35, 0.40, 0.45], ""yticks"": [70, 75, 80, 84], ""show_diag"": false, ""top_mode"": ""legend""}"
 C	C	Off-chip targeted panel decoding	1.5	90.0	71.0	58.0	bubble_matrix	data/B1_offpanel_bubbles.tsv		"{""cmap"": ""teal_violet"", ""vmin"": 0.02, ""vmax"": 0.80, ""row_bar_label"": ""Retained (%)"", ""row_bar_xlim"": [0.0, 105.0], ""divider_after_col"": 1.5}"
 D	D	Confidence calibration	75.5	90.0	52.0	58.0	timecourse	data/D1_cal_curve.tsv		"{""xlabel"": ""Recall (%)"", ""ylabel"": ""Sign accuracy"", ""ylim"": [0.64, 0.96], ""xticks"": [10, 30, 50, 70, 100], ""legend_loc"": ""upper right"", ""legend_ncol"": 1}"

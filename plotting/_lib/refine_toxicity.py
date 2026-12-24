@@ -316,8 +316,33 @@ def refine(fig, table_root):
         ]
         a[11].legend(handles=hds_11, loc="lower left", bbox_to_anchor=(-0.08, 1.02), ncol=2,
                      frameon=False, fontsize=6.5, handlelength=0.62, handletextpad=0.14, columnspacing=0.28, borderaxespad=0.0)
-    a[11].plot([-0.18, -0.18, 0.18, 0.18], [2.16, 2.45, 2.45, 2.16], color="#8B1E2D", lw=0.55, zorder=5.0)
-    a[11].text(0.0, 2.48, "**", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#8B1E2D")
+    def _d_pair_star(tsv_name: str, pos_lbl: str, neg_lbl: str) -> str:
+        from scipy import stats as _sp_stats_d
+        p_d = _resolve_tsv(table_root, tsv_name)
+        if not p_d.is_file():
+            return ""
+        df_d = pd.read_csv(p_d, sep="\t")
+        if "star" in df_d.columns and df_d["star"].notna().any():
+            return str(df_d["star"].dropna().iloc[0]).strip()
+        if "p_val" in df_d.columns and df_d["p_val"].notna().any():
+            pv = float(df_d["p_val"].dropna().iloc[0])
+        elif {"group", "subgroup", "value"}.issubset(df_d.columns):
+            sub_scp = df_d[df_d["group"] == "SCP2000"]
+            v_pos = sub_scp.loc[sub_scp["subgroup"] == pos_lbl, "value"].dropna().to_numpy(float)
+            v_neg = sub_scp.loc[sub_scp["subgroup"] == neg_lbl, "value"].dropna().to_numpy(float)
+            if len(v_pos) < 2 or len(v_neg) < 2:
+                return ""
+            _, pv = _sp_stats_d.mannwhitneyu(v_pos, v_neg, alternative="two-sided")
+        else:
+            return ""
+        if not np.isfinite(pv):
+            return ""
+        return "***" if pv < 0.001 else ("**" if pv < 0.01 else ("*" if pv < 0.05 else "ns"))
+
+    _st_d1 = _d_pair_star("D1_preclinical_83drugs_boxes.tsv", "FAERS+", "FAERS−")
+    if _st_d1:
+        a[11].plot([-0.18, -0.18, 0.18, 0.18], [2.16, 2.45, 2.45, 2.16], color="#8B1E2D", lw=0.55, zorder=5.0)
+        a[11].text(0.0, 2.48, _st_d1, ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#8B1E2D")
 
     _b(fig, a[12], 46.0, 89.2, 65.8, 101.4)
     a[12].yaxis.labelpad = 0.7
@@ -331,8 +356,10 @@ def refine(fig, table_root):
         ]
         a[12].legend(handles=hds_12, loc="lower left", bbox_to_anchor=(-0.08, 1.01), ncol=2,
                      frameon=False, fontsize=6.5, handlelength=0.62, handletextpad=0.14, columnspacing=0.34, borderaxespad=0.0)
-    a[12].plot([-0.18, -0.18, 0.18, 0.18], [2.42, 2.72, 2.72, 2.42], color="#8B1E2D", lw=0.55, zorder=5.0)
-    a[12].text(0.0, 2.74, "*", ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#8B1E2D")
+    _st_d2 = _d_pair_star("D2_pdx31_host_boxes.tsv", "Toxic", "Safe")
+    if _st_d2:
+        a[12].plot([-0.18, -0.18, 0.18, 0.18], [2.42, 2.72, 2.72, 2.42], color="#8B1E2D", lw=0.55, zorder=5.0)
+        a[12].text(0.0, 2.74, _st_d2, ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#8B1E2D")
 
     # ==========================================================================
     # Panel E [Visual Center #2, x=68.4..133.2 mm, w=64.8 mm]:
@@ -423,21 +450,26 @@ def refine(fig, table_root):
     p_e2 = _resolve_tsv(table_root, "E2_mouse_cardiotox_strip.tsv")
     if p_e2.is_file():
         df_e2 = pd.read_csv(p_e2, sep="\t")
+        if "record_type" in df_e2.columns:
+            df_e2 = df_e2[df_e2["record_type"].astype(str) == "organ"].copy()
         grps_e2 = list(dict.fromkeys(df_e2["group"]))
         cols_e2 = ["#3D9970", "#94A3B8", "#C85A53", "#C85A53", "#C85A53", "#C85A53"]
         for gi_e, g_e in enumerate(grps_e2):
-            mu_e = float(df_e2.loc[df_e2["group"] == g_e, "value"].mean())
+            _g_vals = df_e2.loc[df_e2["group"] == g_e, "value"].dropna()
+            if len(_g_vals) == 0:
+                continue
+            mu_e = float(_g_vals.mean())
             c_e = cols_e2[gi_e % len(cols_e2)]
             y0_b = min(0.0, mu_e)
             h_b = abs(mu_e)
             a[23].add_patch(Rectangle((gi_e - 0.28, y0_b), 0.56, h_b, facecolor=c_e, alpha=0.34,
                                       edgecolor=c_e, lw=0.65, zorder=1.6))
         from scipy import stats as _sp_stats
-        _ref_e2 = df_e2.loc[df_e2["group"].isin(grps_e2[:2]), "value"].to_numpy(float)
+        _ref_e2 = df_e2.loc[df_e2["group"].isin(grps_e2[:2]), "value"].dropna().to_numpy(float)
         for gi_e, g_e in enumerate(grps_e2):
             if gi_e < 2:
                 continue
-            _vals_e = df_e2.loc[df_e2["group"] == g_e, "value"].to_numpy(float)
+            _vals_e = df_e2.loc[df_e2["group"] == g_e, "value"].dropna().to_numpy(float)
             if len(_vals_e) >= 2 and len(_ref_e2) >= 2:
                 _, _pv_e = _sp_stats.ttest_ind(_vals_e, _ref_e2, equal_var=True)
                 _st_e = "***" if _pv_e < 0.001 else ("**" if _pv_e < 0.01 else ("*" if _pv_e < 0.05 else ""))

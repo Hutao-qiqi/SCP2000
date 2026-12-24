@@ -432,10 +432,12 @@ for tkey in E2_ORDER:
     grp_m = _mtox_tmp[_mtox_tmp["_tkey"] == tkey]
     for _, rw_g in grp_m.iterrows():
         v_s = float(rw_g["delta_v2_survival_kinases"])
-        e2_strip_rows.append({"group": tkey, "value": round(v_s, 4)})
-        if v_s < 0:
-            for _kn, kv_s in re.findall(r"([A-Za-z0-9]+)\(([+-]?[0-9.]+)\)", str(rw_g["top3_suppressed_kinases_in_organ"])):
-                e2_strip_rows.append({"group": tkey, "value": round(float(kv_s), 4)})
+        e2_strip_rows.append({
+            "group": tkey,
+            "value": round(v_s, 4),
+            "record_type": "organ",
+            "top3_suppressed_kinases": str(rw_g["top3_suppressed_kinases_in_organ"]),
+        })
 pd.DataFrame(e2_strip_rows).to_csv(DATA_DIR / "E2_mouse_cardiotox_strip.tsv", sep="\t", index=False)
 
 # ==============================================================================

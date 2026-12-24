@@ -141,34 +141,42 @@ _ATEXIT_REGISTERED = False
 
 def _resolve_panels_tsv() -> Path:
     """Resolve PANELS.tsv from FS_PANELS_TSV, FS_PANELS_ROOT, repository root, or working directory."""
-    env_tsv = os.environ.get("FS_PANELS_TSV", "").strip()
+    env_tsv = os.path.expandvars(os.environ.get("FS_PANELS_TSV", "").strip())
     if env_tsv:
         return Path(env_tsv).expanduser().resolve()
-    env_root = os.environ.get("FS_PANELS_ROOT", "").strip()
+    env_root = os.path.expandvars(os.environ.get("FS_PANELS_ROOT", "").strip())
     if env_root:
         root_p = Path(env_root).expanduser().resolve()
         for cand in (root_p / "PANELS.tsv", root_p / _REL_PANELS_SUBPATH):
             if cand.is_file():
                 return cand
-    for cand in (_REPO_ROOT / _REL_PANELS_SUBPATH, Path.cwd() / _REL_PANELS_SUBPATH, Path(PANELS_TSV)):
+    for cand in (
+        _REPO_ROOT / "PANELS.tsv",
+        Path.cwd() / "PANELS.tsv",
+        _REPO_ROOT / _REL_PANELS_SUBPATH,
+        Path.cwd() / _REL_PANELS_SUBPATH,
+        Path(os.path.expandvars(PANELS_TSV)),
+    ):
         if cand.is_file():
             return cand.resolve()
-    return (_REPO_ROOT / _REL_PANELS_SUBPATH).resolve()
+    return (_REPO_ROOT / "PANELS.tsv").resolve()
 
 
 def _resolve_registered_data_file(raw_fpath: str, panels_tsv_path: Path) -> Path:
     """Resolve a PANELS.tsv current_file entry relative to CWD, FS_PANELS_ROOT, or repository root."""
-    p = Path(raw_fpath)
+    expanded = os.path.expandvars(str(raw_fpath)).strip()
+    p = Path(expanded).expanduser()
     if p.is_file():
         return p
     if not p.is_absolute():
         roots = []
-        env_root = os.environ.get("FS_PANELS_ROOT", "").strip()
-        if env_root:
-            roots.append(Path(env_root).expanduser().resolve())
+        for env_key in ("FS_PANELS_ROOT", "SCP2000_SOURCE_DATA_ROOT", "REPRO_DATA_DIR", "SCP2000_DATA_ROOT"):
+            val = os.path.expandvars(os.environ.get(env_key, "").strip())
+            if val:
+                roots.append(Path(val).expanduser().resolve())
         roots.extend([_REPO_ROOT, panels_tsv_path.parent])
         for rt in roots:
-            cand = rt / p
+            cand = Path(os.path.expandvars(str(rt / p)))
             if cand.is_file():
                 return cand
     return p

@@ -94,12 +94,53 @@ def refine(fig, table_root):
             tx.set_text("Total")
         elif tx.get_text() == "Catalytic phospho":
             tx.set_text("Adjusted")
-    axes[19].text(0.04, 0.96, "|cos θ| = 0.073", transform=axes[19].transAxes,
-                  ha="left", va="top", fontsize=6.5, color="#26374F",
-                  bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.25), zorder=8)
-    axes[20].text(0.04, 0.96, "|cos θ| = 0.809", transform=axes[20].transAxes,
-                  ha="left", va="top", fontsize=6.5, color="#26374F",
-                  bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.25), zorder=8)
+    def _resolve_c1_file(fname):
+        from pathlib import Path as _Path
+        if table_root:
+            tr = _Path(table_root)
+            for cand in (tr / fname, tr / "data" / fname, tr.parent / "data" / fname):
+                if cand.is_file():
+                    return cand
+        return None
+
+    def _dynamic_abs_cos(df_c1, sp_name, meta_obj):
+        entry = meta_obj.get("data/C1_crossmodal_contour.tsv", {}) if isinstance(meta_obj, dict) else {}
+        cos_map = entry.get("abs_cos_theta", {}) if isinstance(entry, dict) else {}
+        if sp_name in cos_map and np.isfinite(cos_map[sp_name]):
+            return abs(float(cos_map[sp_name]))
+        sub_sp = df_c1[df_c1["space"] == sp_name] if (df_c1 is not None and "space" in df_c1.columns) else df_c1
+        if sub_sp is None or len(sub_sp) == 0:
+            return None
+        for col in ("abs_cos_theta", "cos_theta"):
+            if col in sub_sp.columns and sub_sp[col].notna().any():
+                return abs(float(sub_sp[col].dropna().iloc[0]))
+        if {"group", "x", "y"}.issubset(sub_sp.columns):
+            grps = list(dict.fromkeys(sub_sp["group"].dropna()))
+            if len(grps) >= 2:
+                vecs = []
+                for g_nm in grps[:2]:
+                    pts = sub_sp.loc[sub_sp["group"] == g_nm, ["x", "y"]].dropna().to_numpy(float)
+                    if len(pts) < 3:
+                        return None
+                    _, eigvecs = np.linalg.eigh(np.cov(pts, rowvar=False))
+                    vecs.append(eigvecs[:, -1])
+                return float(abs(np.dot(vecs[0], vecs[1])))
+        return None
+
+    import json as _json_rp
+    import pandas as _pd_rp
+    _p_meta = _resolve_c1_file("PANEL_META.json")
+    _meta_rp = _json_rp.loads(_p_meta.read_text(encoding="utf-8")) if _p_meta is not None else {}
+    _p_c1 = _resolve_c1_file("C1_crossmodal_contour.tsv")
+    _df_c1 = _pd_rp.read_csv(_p_c1, sep="\t") if _p_c1 is not None else None
+    if _df_c1 is not None and "space" in _df_c1.columns:
+        _spaces_c1 = list(dict.fromkeys(_df_c1["space"]))
+        for _ax_idx, _sp_nm in zip((19, 20), _spaces_c1[:2]):
+            _cv = _dynamic_abs_cos(_df_c1, _sp_nm, _meta_rp)
+            if _cv is not None and np.isfinite(_cv):
+                axes[_ax_idx].text(0.04, 0.96, f"|cos θ| = {_cv:.3f}", transform=axes[_ax_idx].transAxes,
+                                   ha="left", va="top", fontsize=6.5, color="#26374F",
+                                   bbox=dict(fc="white", ec="none", alpha=0.82, pad=0.25), zorder=8)
     # 2C: remove thin leader lines connecting curve endpoints to Kinases/Catalytic/Total/mRNA
     from matplotlib.text import Annotation as _Ann2
     for _t22 in axes[22].texts:

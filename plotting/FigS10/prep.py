@@ -113,9 +113,7 @@ def fmt_channel(lbl: str, cid: str) -> str:
 
 
 df_g23 = df_g23_all[
-    (df_g23_all["model_readout_type"] == "Predicted site phosphorylation")
-    & (df_g23_all["pearson_r_model"] > 0.0)
-    & (df_g23_all["bivariate_morans_i_model"] > df_g23_all["bivariate_morans_i_own_mrna"])
+    df_g23_all["model_readout_type"] == "Predicted site phosphorylation"
 ].copy()
 df_g23 = df_g23.sort_values("bivariate_morans_i_model", ascending=False).reset_index(drop=True)
 b2_rows = []

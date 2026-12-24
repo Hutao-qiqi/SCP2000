@@ -49,13 +49,14 @@ TableRef = Path | tuple[Path, str]
 
 
 def _resolve_source_data(cli_source_data: Path | None = None) -> tuple[Path | None, list[Path]]:
-    """Return (curated_tsv_dir, xlsx_workbooks) from CLI, FS_PANELS_ROOT, or defaults."""
+    """Return (curated_tsv_dir, xlsx_workbooks) from CLI, env vars, or defaults."""
     roots: list[Path] = []
     if cli_source_data is not None:
-        roots.append(Path(cli_source_data).expanduser().resolve())
-    env_root = os.environ.get("FS_PANELS_ROOT", "").strip()
-    if env_root:
-        roots.append(Path(env_root).expanduser().resolve())
+        roots.append(Path(os.path.expandvars(str(cli_source_data))).expanduser().resolve())
+    for env_key in ("FS_PANELS_ROOT", "SCP2000_SOURCE_DATA_ROOT", "REPRO_DATA_DIR"):
+        env_root = os.path.expandvars(os.environ.get(env_key, "").strip())
+        if env_root:
+            roots.append(Path(env_root).expanduser().resolve())
     roots.extend([HERE.parent / "curated_panels", HERE.parents[1] / "curated_panels" if len(HERE.parents) > 1 else HERE])
 
     curated_dir: Path | None = None
