@@ -28,12 +28,13 @@ Online cohort browsing and single-sample projection are available at [scp2000.cl
 
 ## License & Citation
 
-- **Source code**: [Apache-2.0](LICENSE).
+- **Source code & software IP**: Software Copyright (c) 2026 Shuye Liu (sole software copyright and intellectual property owner), licensed under [Apache-2.0](LICENSE) ([`10.5281/zenodo.25411523`](https://doi.org/10.5281/zenodo.25411523)).
 - **Model weights & SCP2000 Atlas**: [CC BY-NC 4.0](LICENSE-DATA) for non-commercial academic research, with commercial text and data mining reserved (see [`NOTICE`](NOTICE)). For research use only.
 
 ```bibtex
 @article{liu2026scp2000,
-  title        = {Virtual phosphoproteomics systematically maps kinase signaling and therapy response across human cancers},
+  title        = {Resolving the phosphoproteome across scales directly from transcriptomes},
+  note         = {bioRxiv v1 posted as: Virtual phosphoproteomics systematically maps kinase signaling and therapy response across human cancers},
   author       = {Liu, Shuye and Gong, Ke},
   journal      = {bioRxiv},
   year         = {2026},

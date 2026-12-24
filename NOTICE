@@ -1,25 +1,37 @@
-SCP2000 — Attribution, Dual-Tier Licensing & Text and Data Mining (TDM) Notice
+SCP2000 -- Attribution, Dual-Tier Licensing & Text and Data Mining (TDM) Notice
 ==============================================================================
 
-Copyright (c) 2026 Shuye Liu and Ke Gong.
-Copyright and sui generis database rights in the original SCP2000 software,
-pretrained model parameters, curated annotations, and inferred phosphoproteomic
-profiles are held personally by the authors (Shuye Liu and Ke Gong).
+Software Copyright (c) 2026 Shuye Liu.
+All copyright and intellectual property rights in the original SCP2000 software--
+including the neural architecture and training/inference source code, Python SDK
+and CLI, web portal frontend and backend systems (https://scp2000.cloud),
+analysis pipelines, and figure-plotting source code (DOI: 10.5281/zenodo.25411523;
+https://github.com/Hutao-qiqi/SCP2000)--belong solely and exclusively to Shuye Liu
+(liushuye@whu.edu.cn), and are not co-owned by any co-author, laboratory, or
+institution.
+
+Academic Manuscript & Non-Software Research Assets:
+Academic authorship of the accompanying manuscript belongs to Shuye Liu and
+Ke Gong (doi:10.64898/2026.11.29.769864). Non-software research outputs--including
+pretrained model parameter archives, curated annotations, and compiled SCP2000
+Atlas inferred phosphoproteomic profiles--are governed separately under Section 2
+below (`LICENSE-DATA`).
 
 1. Source Code & Original Artwork (Apache License, Version 2.0)
-   All software, SDK modules, training curriculum engines, analysis scripts, and
-   figure-plotting source code in this repository (`DOI: 10.5281/zenodo.25411523`;
-   `https://github.com/Hutao-qiqi/SCP2000`) are licensed under the Apache
-   License, Version 2.0 (see `LICENSE`). Pursuant to Section 4(d) of the Apache
-   License, Version 2.0, any derivative work or redistribution of the software
-   must retain the attribution notices set forth in this `NOTICE` file. (Per
-   Section 4(d), this `NOTICE` is for informational attribution and
+   Software Copyright (c) 2026 Shuye Liu (sole software copyright and
+   intellectual property owner). All software, SDK modules, training curriculum
+   engines, web portal code, analysis scripts, and figure-plotting source code in
+   this repository (`DOI: 10.5281/zenodo.25411523`;
+   `https://github.com/Hutao-qiqi/SCP2000`) are licensed by Shuye Liu under the
+   Apache License, Version 2.0 (see `LICENSE`). Pursuant to Section 4(d) of the
+   Apache License, Version 2.0, any derivative work or redistribution of the
+   software must retain the attribution notices set forth in this `NOTICE` file.
+   (Per Section 4(d), this `NOTICE` is for informational attribution and
    separate-asset notice and does not modify the Apache-2.0 terms governing the
-   source code.) Schematic artwork was created by the authors (Shuye Liu and Ke Gong),
-   with six Figure 5A anatomical/cellular icons adapted from Servier Medical
-   Art by Servier (via Bioicons: oedema-person, healthy-lung,
-   heart-chambers-visible, colon, cell-1, and drug-capsule-1) under Creative
-   Commons Attribution 3.0 Unported (`CC BY 3.0`,
+   source code.) Six Figure 5A anatomical/cellular schematic icons are adapted
+   from Servier Medical Art by Servier (via Bioicons: oedema-person,
+   healthy-lung, heart-chambers-visible, colon, cell-1, and drug-capsule-1) under
+   Creative Commons Attribution 3.0 Unported (`CC BY 3.0`,
    https://creativecommons.org/licenses/by/3.0/). No proprietary stock or
    BioRender assets are used.
 
@@ -36,31 +48,32 @@ profiles are held personally by the authors (Shuye Liu and Ke Gong).
 
    Interpretive Clarification (Informational; Non-Modifying): Without modifying
    or adding supplementary legal restrictions to the standard `CC BY-NC 4.0`
-   license, the copyright holders clarify their interpretation that uses
-   "primarily intended for or directed towards commercial advantage or monetary
+   license, the rights holders clarify their interpretation that uses "primarily
+   intended for or directed towards commercial advantage or monetary
    compensation" under Section 1(i) of `CC BY-NC 4.0` include for-profit
    corporate R&D, commercial drug-discovery services, and the training,
    pretraining, fine-tuning, alignment, retrieval-augmented generation,
    distillation, or commercial benchmarking of proprietary or commercial
-   machine-learning or foundation models. Separate written authorization from
-   the copyright holders (`liushuye@whu.edu.cn`, `kegong@whu.edu.cn`) is
-   required for such commercial uses.
+   machine-learning or foundation models. Separate written authorization
+   (`liushuye@whu.edu.cn`) is required for commercial software or model
+   deployment.
 
    Manuscript-Attached Source Data & Supplementary Workbooks: Source Data Excel
    workbooks (`Source_Data_Figure_1.xlsx` through `Source_Data_Figure_S22.xlsx`)
    and Supplementary Tables (`Table_S1.xlsx` through `Table_S6.xlsx`) published
    directly with the peer-reviewed journal article are governed by the
    publishing journal's applicable publication and source-data terms upon
-   publication, without altering the `CC BY-NC 4.0` and TDM reservation terms
-   governing the standalone pretrained weights and SCP2000 Atlas databases.
+   publication, without altering the sole software copyright of Shuye Liu or the
+   `CC BY-NC 4.0` and TDM reservation terms governing the standalone pretrained
+   weights and SCP2000 Atlas databases.
 
 3. Upstream Public & Controlled-Access Cohort Attribution
-   The licensing terms above apply solely to the authors' original contributions
-   (model architecture, trained parameters, curated metadata, and inferred
-   signaling profiles across the 2,865 decoded cohorts). All underlying public
-   and controlled-access cohorts remain governed by the licenses, citation
-   requirements, and Data Use Agreements (DUAs) of their originating
-   repositories.
+   The licensing terms above apply solely to original SCP2000 contributions
+   (software architecture and implementation owned solely by Shuye Liu, trained
+   parameters, curated metadata, and inferred signaling profiles across the 2,865
+   decoded cohorts). All underlying public and controlled-access cohorts remain
+   governed by the licenses, citation requirements, and Data Use Agreements
+   (DUAs) of their originating repositories.
 
 4. Express Reservation of Commercial Text and Data Mining (TDM) Rights
    Pursuant to Article 4(3) of Directive (EU) 2019/790 on copyright and related
@@ -68,9 +81,9 @@ profiles are held personally by the authors (Shuye Liu and Ke Gong).
    and database reservations; machine-readable at
    `https://scp2000.cloud/.well-known/tdmrep.json`,
    `https://scp2000.cloud/policies/tdm-policy.json`, and HTTP header
-   `tdm-reservation: 1`), the copyright holders expressly reserve commercial
-   Text and Data Mining (TDM) rights over all `CC BY-NC 4.0` pretrained weights
-   and SCP2000 Atlas assets.
+   `tdm-reservation: 1`), commercial Text and Data Mining (TDM) rights over all
+   `CC BY-NC 4.0` pretrained weights and SCP2000 Atlas assets are expressly
+   reserved.
 
    EU DSM Directive Article 3 Statutory Carve-Out: Nothing in this Article 4(3)
    reservation restricts, prohibits, or purports to override lawful text and

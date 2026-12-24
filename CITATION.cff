@@ -1,24 +1,19 @@
 cff-version: 1.2.0
-title: "SCP2000: Resolving the phosphoproteome across scales directly from transcriptomes"
-message: "If you use SCP2000 in your research, please cite our paper."
+title: "SCP2000: Cross-Scale Transcriptome-to-Phosphoproteome Inference SDK and Reproducibility Suite"
+message: "All software intellectual property rights belong solely to Shuye Liu. If you use SCP2000 in academic research, please cite the preferred-citation manuscript below."
 type: software
 authors:
   - family-names: "Liu"
     given-names: "Shuye"
     orcid: "https://orcid.org/0009-0005-7261-7514"
     email: "liushuye@whu.edu.cn"
-    affiliation: "Taikang Medical School (School of Basic Medical Sciences), Wuhan University"
-  - family-names: "Gong"
-    given-names: "Ke"
-    email: "kegong@whu.edu.cn"
-    affiliation: "Taikang Medical School (School of Basic Medical Sciences), Wuhan University"
 repository-code: "https://github.com/Hutao-qiqi/SCP2000"
 url: "https://scp2000.cloud"
 license: "Apache-2.0"
 doi: "10.5281/zenodo.25411523"
 preferred-citation:
   type: article
-  title: "Virtual phosphoproteomics systematically maps kinase signaling and therapy response across human cancers"
+  title: "Resolving the phosphoproteome across scales directly from transcriptomes"
   authors:
     - family-names: "Liu"
       given-names: "Shuye"
@@ -29,7 +24,7 @@ preferred-citation:
   journal: "bioRxiv"
   doi: "10.64898/2026.11.29.769864"
   url: "https://www.biorxiv.org/content/10.64898/2026.11.29.769864v1"
-  notes: "bioRxiv v1 preprint title; revised manuscript title: Resolving the phosphoproteome across scales directly from transcriptomes"
+  notes: "Revised manuscript title; bioRxiv v1 preprint posted as: Virtual phosphoproteomics systematically maps kinase signaling and therapy response across human cancers"
 references:
   - type: dataset
     title: "SCP2000 Model Weights, Source Data, and Supplementary Tables"
