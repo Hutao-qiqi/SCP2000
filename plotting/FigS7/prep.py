@@ -1,3 +1,12 @@
+"""Prepare plotting tables and panel metadata for Supplementary Figure S7.
+
+Loads intra-protein phosphosite coupling, stepwise transcription-factor masking,
+lineage-modulation chromatin enrichment, heme-versus-solid mass spectrometry inversions,
+cross-seed rewiring, orphan-kinase switches, drug-synergy baselines, and DrugComb
+rebound pairs, exporting TSV files and PANEL_META.json. Evaluates context-dependent
+lineage conditioning and demonstrates that phosphosite inference extends beyond
+transcription-factor gene-expression signatures.
+"""
 from __future__ import annotations
 
 import json
@@ -14,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
 D.mkdir(parents=True, exist_ok=True)
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 os.environ.setdefault("FS_FIG", "FigS7")
@@ -276,14 +285,16 @@ pd.DataFrame(f1_rows).to_csv(D / "F1_synergy_sensitivity_bubbles.tsv", sep="\t",
 
 def mean_ci95(vals: np.ndarray) -> tuple[float, float, float]:
     mu = float(np.mean(vals))
-    se = float(np.std(vals, ddof=1) / math.sqrt(max(len(vals), 1)))
+    se = float(np.std(vals, ddof=1) / math.sqrt(len(vals))) if len(vals) > 1 else 0.0
     z95 = float(sp_stats.norm.ppf(0.975))
     return mu, mu - z95 * se, mu + z95 * se
 
 def diff_ci95(vals: np.ndarray, msk: np.ndarray) -> tuple[float, float]:
     a, b = vals[msk], vals[~msk]
     diff = float(np.mean(a) - np.mean(b))
-    se = math.sqrt(float(np.var(a, ddof=1)) / max(len(a), 1) + float(np.var(b, ddof=1)) / max(len(b), 1))
+    var_a = float(np.var(a, ddof=1)) / len(a) if len(a) > 1 else 0.0
+    var_b = float(np.var(b, ddof=1)) / len(b) if len(b) > 1 else 0.0
+    se = math.sqrt(var_a + var_b)
     z95 = float(sp_stats.norm.ppf(0.975))
     return diff - z95 * se, diff + z95 * se
 
@@ -322,7 +333,7 @@ pd.DataFrame(f2_rows).to_csv(D / "F2_synergy_sensitivity_forest.tsv", sep="\t", 
 gd_idx = df_gd_p80.set_index("method_id")
 F3_SPECS = [
     ("Hybrid_Dark3D_Ytotal_plus_pY", "Hybrid + pY",  COL_CRIMSON),
-    ("Pure_Dark_AFK_Ytotal",         "Pure-Dark",    COL_SCP),
+    ("Pure_Dark_AFK_Ytotal",         "Understudied", COL_SCP),
     ("Pure_Dark_AFK_Dshared",        "Dark Stoich",  COL_AMBER),
     ("PROGENy_14Pathway",            "PROGENy",      COL_BASE),
     ("Standard_PSP_KSEA",            "Known PSP",    COL_BASE),
@@ -363,4 +374,4 @@ panel_meta = {
 }
 (D / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 fs.write_used_tables(str(OUT_DIR))
-print("Upgraded FigS7 prep.py (D3 intra-protein orphan switches x AFK 3D + F3 explicit P-values) complete.")
+print("FigS7 prep.py complete.")

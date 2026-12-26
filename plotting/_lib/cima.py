@@ -1,4 +1,11 @@
-"""Multi-panel statistical chart primitives and layout annotations for SCP2000 publication figures."""
+"""Statistical chart primitives, palette helpers, and layout annotations for figures.
+
+Loads soft categorical, sequential, and diverging palettes from style_tokens.json
+and provides helpers for RGB tinting, P-value formatting, corner statistic badges,
+aligned small-multiple grids, violin and box overlays, scatter trends, reference
+lines, callouts, and shared legends. Standardizes visual encoding and statistical
+reporting across multi-panel scientific plots.
+"""
 from __future__ import annotations
 
 import json
@@ -354,9 +361,9 @@ def link(src, dst, *, src_side: str = "right", dst_side: str = "left", color=Non
     """Connect a `callout` box to another `callout` or target Axes using a dashed figure-level ConnectionPatch."""
     ax_a, xy_a, tr_a = _anchor(src, src_side)
     if hasattr(dst, "_cima"):
-        ax_b, xy_b, tr_b = _anchor(dst, dst_side)
+        _, xy_b, tr_b = _anchor(dst, dst_side)
     else:
-        ax_b, tr_b = dst, dst.transAxes
+        tr_b = dst.transAxes
         xy_b = dst_xy or {"left": (0.0, 0.5), "right": (1.0, 0.5), "top": (0.5, 1.0), "bottom": (0.5, 0.0)}[dst_side]
     color = color or src.get_edgecolor()
     con = ConnectionPatch(xyA=xy_a, coordsA=tr_a, xyB=xy_b, coordsB=tr_b, color=color,

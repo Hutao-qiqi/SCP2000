@@ -1,3 +1,4 @@
+"""Prepares tabular panel inputs and dynamic metadata for Figure 2 from archived evaluation tables without plotting. Integrates Perturb-seq gene-by-substrate pairs, acute mass spectrometry and pure-RNA kinetic readouts, decryptM dose-response curves, cross-modal spectra, sci-Plex drug perturbations, complex subunit alarms, escape funnels, drug-combination forests, and AlphaFold structural scores to support perturbation-level mechanistic benchmarking."""
 from __future__ import annotations
 
 import json
@@ -14,7 +15,7 @@ HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
 D.mkdir(parents=True, exist_ok=True)
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 os.environ.setdefault("FS_FIG", "Fig2")
@@ -69,6 +70,7 @@ t_cm_spec = fs.table("Fig2c_CrossModal_Spectrum_k8")
 
 t_sciplex = fs.table("Fig2g_sciPlex3_DrugToCRISPRi")
 t_sp188 = fs.table("Fig2d_sciPlex3_188Drugs_PerDrug")
+t_sp188.to_csv(D / "Fig2d_sciPlex3_188Drugs_PerDrug.tsv", sep="\t", index=False)
 
 t_sub529 = fs.table("Fig2e_529Subunits_14Kinases")
 t_mac12 = fs.table("Fig2e_12Machines_Kinase_Alarm")
@@ -377,7 +379,7 @@ pd.DataFrame(f2_rows).to_csv(D / "F2_escape_funnel_alluvial.tsv", sep="\t", inde
 
 def mean_ci95_determin(arr: np.ndarray) -> tuple[float, float, float]:
     mu = float(np.mean(arr))
-    se = float(np.std(arr, ddof=1) / math.sqrt(max(len(arr), 1)))
+    se = float(np.std(arr, ddof=1) / math.sqrt(len(arr))) if len(arr) > 1 else 0.0
     z95 = float(sp_stats.norm.ppf(0.975))
     return mu, mu - z95 * se, mu + z95 * se
 

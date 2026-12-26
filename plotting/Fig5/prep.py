@@ -1,37 +1,10 @@
 #!/usr/bin/env python3
-"""Fig5 data preparation (tables only, zero matplotlib imports).
-Retrospective organ-toxicity evaluation of 83 FDA-approved kinase inhibitors (sunitinib, axitinib, erlotinib, and combinations; research use only).
-
-Three-Layer / Three-Visual-Center (B + E + K) Clinical & Experimental Pharmacology Roadmap for Fig. 5 (A-L, 174 x 225 mm):
-- Layer 1 (Row 1): Whole-Body Organ-Selective Drug Vulnerability (A + B [Visual Center #1])
-  A:   Airy whole-body 7-organ anatomical safety pharmacology roadmap (assets/unit5_assets/out/Fig5_A_anatomy_7organs.png)
-  B1:  83 FDA kinase inhibitors x 7 normal cell-organ axes (6 positive on-target diagonal blocks + dashed-separated
-       7th row Hepatocyte Liver ctrl) + explicit Family / FDA SPL % / FAERS+ strip metadata & 13 clinical drugs
-  B2a: Clinical FDA label exposure-incidence curve across 468 (78 SPL drugs x 6 organs) pairs (Q1->Q5 mean +- SEM)
-  B2b: Stepped FDA clinical incidence-tier boxplots (<10%, 10-25%, 26-45%, >45% -> normal-cell Spec. Z)
-- Layer 2 (Row 2): Normal-Cell Kinase Activity Explains Therapeutic Windows & Divergent Toxicities (C, D, E [Visual Center #2], F)
-  C:   4,705 PDX mice (1,847 tumor-host models, 31 regimens) 2D therapeutic window (lightened background cloud)
-  D1:  Compact paired boxplots + 83 FDA drug dots comparing Enterocyte SCP2000 vs Target mRNA
-  D2:  Compact paired boxplots + 31 in vivo PDX small-molecule regimen dots (Safe vs Toxic: SCP2000 vs Host mRNA)
-  E1:  Symmetric dual-scale Sunitinib vs Axitinib 4-kinase stack (Endothelium [0, 12.2] & Marrow HSPC [0, 2.2] highlighting RET)
-  E1b: Paired clinical FDA SPL incidence (%) contrast (Hypertension vs Myelosuppression for Sunitinib vs Axitinib)
-  E2:  Vertical pharmacology bar-dot assay of murine in vivo TKI cardiomyocyte survival-kinase collapse vs Erlotinib
-  F:   Clean Phase III TKI + ICI vs monotherapy 3-organ clinical exposure-incidence regression curves (Colon, Endo., Liver)
-- Layer 3 (Rows 3-4): Cross-Species MS Calibration, Feedback Rebound, Tissue Fate Bifurcation & Reversal (G-I + J, K [Visual Center #3], L)
-  G:   Murine acute dosing + 7,891 blind-measured MS phosphosites calibration (Insulin 60m r=0.569, APAP 6h r=0.548)
-  H:   True uniform 32-drug negative-feedback rebound quadrant (Fig5h_Mouse_32Drugs_TrueTargetZ, 0 norm.ppf estimates)
-  I:   Tightened mouse-to-human non-tumor clinical biopsy MS translational bridge (SCP2000 phospho vs Parent protein)
-  J:   17-kinase x 36-timepoint strictly chronological longitudinal trajectory matrix (softened [-0.58, 0.58] saturation)
-  K:   Half-page hero Renal IRI Day 0-14 dual bifurcation curves (true across-mouse mean +- SEM + individual per-mouse replicates)
-  L1:  Compact paired boxplots + 8 connecting trajectories across 8 active in vivo drug-reversal arms (0 shared ctrl)
-  L2:  Compact paired boxplots + 8 connecting trajectories across 8 multi-organ fibrosis cohorts (n=341 mice)
-"""
+"""Prepares Figure 5 tabular inputs without importing matplotlib, covering retrospective organ-toxicity evaluation of 83 FDA-approved kinase inhibitors and combinations for research use. Compiles drug-by-organ axes, label exposure-incidence curves, PDX therapeutic windows, paired blind-spot comparisons, murine cardiotoxicity assays, combination trial curves, feedback rebound matrices, clinical biopsy bridges, and renal injury trajectories."""
 from __future__ import annotations
 
 import json
 import math
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -42,7 +15,7 @@ from scipy import stats
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 DATA_DIR = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -63,22 +36,22 @@ COL_MUTED  = "#94A3B8"
 COL_BG_DOT = "#CBD5E1"
 COL_OTHER_CLOUD = "#B8C4D2"
 
-# Load ALL active Fig5 SSOT tables + genuine sample-level H & K tables
+# Load Fig5 tables and sample-level H & K tables
 t_manif   = fs.table("Fig5a_Normal_SC_Manifold")
-t_clean   = fs.table("Fig5a_Organ_Toxicity")
+t_clean   = fs.table("Fig5a_Organ_Toxicity_Clean")
 t_prof    = fs.table("Fig5abc_83Drugs_Profiles")
 t_own83   = fs.table("Fig5ab_83Drugs_OwnSite_LOTFO")
 t_spl83   = fs.table("Fig5d_83Drugs_FDA_SPL_SIDER")
-t_spl78   = fs.table("Fig5d_78_FDA_SPL_OwnSite")
+t_spl78   = fs.table("Fig5d_78Drugs_FDA_SPL_OwnSite")
 t_fda_inc = fs.table("Fig5d_FDA_Label_Incidence")
 
-t_pdx_tw  = fs.table("Fig5c_PDX_4705_Therap_Window")
-t_m_org   = fs.table("Fig5c_Mouse_Normal_Organs_SideE")
+t_pdx_tw  = fs.table("Fig5c_PDX_4705_Therapeutic_Window")
+t_m_org   = fs.table("Fig5c_Mouse_Normal_Organs_SideEffects")
 t_tline   = fs.table("Fig5c_TumorLine_vs_NormalSC")
 t_pdx31   = fs.table("Fig5g_PDX_31Regimens_BodyWeight")
 
-t_sun_axi = fs.table("Fig5e_Sunitinib_vs_Axitinib")
-t_combo   = fs.table("FigS13_TKI_ICI_FDALabel")
+t_sun_axi = fs.table("Fig5d_Sunitinib_vs_Axitinib")
+t_combo   = fs.table("FigS5ij_TKI_ICI_FDALabel")
 
 t_sites7k = fs.table("Fig5e_Mouse_7891_Sites_Scatter")
 t_pk_dz   = fs.table("Fig1e_Mouse_PerKinase_dZ")
@@ -87,12 +60,12 @@ t_btr     = fs.table("Fig5e_Mouse_Blind_Target_Rank")
 t_fb32    = fs.table("Fig5h_Mouse_32Drugs_TrueTargetZ")
 
 t_traj    = fs.table("Fig5e_Kidney_Trajectories")
-t_iri_rep = fs.table("Fig5k_GSE180420_PerMouse_Rep")
+t_iri_rep = fs.table("Fig5k_GSE180420_PerMouse_Replicates")
 
-t_mtox    = fs.table("Fig5_Mouse_Organ_Tox")
-t_biop    = fs.table("Fig5_HumanBiopsy_MS")
-t_fib341  = fs.table("Fig5L_MultiOrgan_Fibrosis_341Mi")
-t_rev12   = fs.table("FigS14_12_Reversal")
+t_mtox    = fs.table("FigS6i_Mouse_Organ_Tox")
+t_biop    = fs.table("FigS6h_HumanBiopsy_MS")
+t_fib341  = fs.table("Fig5L_MultiOrgan_Fibrosis_341Mice")
+t_rev12   = fs.table("FigS6gj_12_Reversal_Clean")
 
 meta: dict[str, dict] = {}
 
@@ -241,7 +214,7 @@ for grp_nm, q_col, col_c, ls_c, mk_c, fil_c in [
     for ql in q_labels:
         vals_q = df_468.loc[df_468[q_col] == ql, "inc_pct"].to_numpy(float)
         mu_q = float(np.mean(vals_q))
-        sem_q = float(np.std(vals_q, ddof=1) / math.sqrt(max(len(vals_q), 1)))
+        sem_q = float(np.std(vals_q, ddof=1) / math.sqrt(len(vals_q))) if len(vals_q) >= 2 else 0.0
         b2a_rows.append({
             "group": grp_nm,
             "x": ql,
@@ -356,7 +329,7 @@ for grp_nm, z_vec in [("SCP2000", z_pdx_scp), ("mRNA", z_pdx_rna)]:
 pd.DataFrame(d2_rows).to_csv(DATA_DIR / "D2_pdx31_host_boxes.tsv", sep="\t", index=False)
 
 # ==============================================================================
-# Layer 2 — Panel E (Visual Center #2):
+# Row 2 - Panel E:
 #   E1:  Dual-scale symmetric Sunitinib vs Axitinib 4-kinase stack (Endoth. [0,12.2] & HSPC [0,2.2])
 #   E1b: Paired clinical FDA SPL incidence (%) contrast (HTN vs Myelo. dynamically from t_sun_axi)
 #   E2:  Murine in vivo cardiomyocyte survival-kinase collapse strip/bar-dot assay
@@ -541,7 +514,7 @@ for pass_fb in (True, False):
     for _, rw in t_fb32.iterrows():
         cid = str(rw["contrast_id"])
         x_fc = float(rw["primary_target_mrna_log2fc"])
-        y_dz = float(rw["v2_activity_zscore"])
+        y_dz = float(rw["v2_activity_zscore" if "v2_activity_zscore" in rw else "v2_activity_zscore_422"])
         in_fb_inh = (x_fc >= -0.10) and (y_dz < 0.0)
         if in_fb_inh != pass_fb:
             continue
@@ -603,7 +576,7 @@ pd.DataFrame(i_bridge_rows).to_csv(DATA_DIR / "I_human_biopsy_bridge_forest.tsv"
 
 # ==============================================================================
 # Layer 3 (Row 4) — Panel J (17-Kinase x 36-Timepoint Matrix),
-#                   Panel K (Visual Center #3: True Per-Mouse Replicate IRI Bifurcation),
+#                   Panel K (Per-Mouse Replicate IRI Bifurcation),
 #                   Panel L (Compact Dual Paired Box-Trajectory Plots L1 & L2)
 # ==============================================================================
 PROFIB5     = ["PDGFRB", "PDGFRA", "TGFBR1", "ROCK1", "MAPK14"]
@@ -751,7 +724,7 @@ meta["data/K2_iri_5kinase_bifurc.tsv"] = {
     "title": "Profibrotic 5-kinase",
 }
 
-# Panel L1 & L2: Compact dual Nature Medicine-style paired boxplots + 16 connecting cohort trajectories
+# Panel L1 & L2: Paired boxplots + 16 connecting cohort trajectories
 if len(t_fib341) != 8:
     raise ValueError(f"Expected 8 fibrosis cohorts, got {len(t_fib341)}")
 if not (int(t_fib341["n_total"].sum()) == 341):
@@ -812,4 +785,4 @@ for _fn in _active_tsvs:
 
 (DATA_DIR / "PANEL_META.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
 fs.write_used_tables(str(OUT_DIR))
-print(f"Fig5 3-visual-center prep.py complete: {len(_active_tsvs)} panel TSVs + PANEL_META.json written.")
+print(f"Fig5 prep.py complete: {len(_active_tsvs)} panel TSVs + PANEL_META.json written.")

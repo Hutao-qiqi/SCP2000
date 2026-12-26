@@ -1,4 +1,11 @@
-"""SCP2000 publication figure styling tokens, palette helpers, and Source Data table loader."""
+"""Publication figure styling tokens, palette helpers, and table provenance loader.
+
+Reads canonical colors, font sizes, line widths, and millimeter spacing from
+style_tokens.json, configures Matplotlib rcParams, resolves reserved method colors,
+and loads source data tables while registering an atexit hook that records
+USED_TABLES.json. Enforces visual consistency and auditable data-to-figure
+provenance across reproducible plotting workflows.
+"""
 from __future__ import annotations
 
 import atexit as _atexit
@@ -32,7 +39,7 @@ GAP_H_MM, GAP_V_MM, TAG_PAD_MM = (_T["layout_mm"][k] for k in ("panel_gap_h", "p
 METHOD_COLOURS = {RED, NAVY, TEAL}
 
 # Publication font scaling (5.5 pt floor, 11.0 pt ceiling); set FS_FONT_MODE=raw to bypass scaling
-FONT_MODE = os.environ.get("FS_FONT_MODE", "scp")
+FONT_MODE = os.environ.get("FS_FONT_MODE", "").strip() or "scp"
 FONT_SCALE, FONT_MIN, FONT_MAX = 1.3, 5.5, 11.0
 
 
@@ -132,29 +139,36 @@ def diverging_vivid(name: str = "fs_div_vivid"):
 
 
 # ---- Source Data PANELS.tsv registry and SHA-256 provenance tracking ----
-_REL_PANELS_SUBPATH = Path("external_data/experiments/paper_materials_v2_20261201/PANELS.tsv")
-PANELS_TSV = str(_REPO_ROOT / _REL_PANELS_SUBPATH)
+PANELS_TSV = str(_REPO_ROOT / "PANELS.tsv")
 _USED_TABLES: dict[str, dict[str, str]] = {}
 _USED_OUT_DIR: str | None = None
 _ATEXIT_REGISTERED = False
 
 
+def _strip_data_root_token(raw_str: str) -> str | None:
+    """Strip an unexpanded leading ${SCP2000_DATA_ROOT} or $SCP2000_DATA_ROOT prefix if present."""
+    s = raw_str.strip()
+    for prefix in ("${SCP2000_DATA_ROOT}/", "$SCP2000_DATA_ROOT/", "${SCP2000_DATA_ROOT}", "$SCP2000_DATA_ROOT"):
+        if s.startswith(prefix):
+            return s[len(prefix):].lstrip("/\\")
+    return None
+
+
 def _resolve_panels_tsv() -> Path:
-    """Resolve PANELS.tsv from FS_PANELS_TSV, FS_PANELS_ROOT, repository root, or working directory."""
+    """Resolve PANELS.tsv from FS_PANELS_TSV, configured data roots, repository root, or working directory."""
     env_tsv = os.path.expandvars(os.environ.get("FS_PANELS_TSV", "").strip())
     if env_tsv:
         return Path(env_tsv).expanduser().resolve()
-    env_root = os.path.expandvars(os.environ.get("FS_PANELS_ROOT", "").strip())
-    if env_root:
-        root_p = Path(env_root).expanduser().resolve()
-        for cand in (root_p / "PANELS.tsv", root_p / _REL_PANELS_SUBPATH):
+    for env_key in ("FS_PANELS_ROOT", "SCP2000_SOURCE_DATA_ROOT", "REPRO_DATA_DIR"):
+        env_root = os.path.expandvars(os.environ.get(env_key, "").strip())
+        if env_root:
+            root_p = Path(env_root).expanduser().resolve()
+            cand = root_p / "PANELS.tsv"
             if cand.is_file():
                 return cand
     for cand in (
         _REPO_ROOT / "PANELS.tsv",
         Path.cwd() / "PANELS.tsv",
-        _REPO_ROOT / _REL_PANELS_SUBPATH,
-        Path.cwd() / _REL_PANELS_SUBPATH,
         Path(os.path.expandvars(PANELS_TSV)),
     ):
         if cand.is_file():
@@ -162,24 +176,137 @@ def _resolve_panels_tsv() -> Path:
     return (_REPO_ROOT / "PANELS.tsv").resolve()
 
 
-def _resolve_registered_data_file(raw_fpath: str, panels_tsv_path: Path) -> Path:
-    """Resolve a PANELS.tsv current_file entry relative to CWD, FS_PANELS_ROOT, or repository root."""
-    expanded = os.path.expandvars(str(raw_fpath)).strip()
+_SHA256_DIR_INDEX: dict[Path, dict[str, Path]] = {}
+
+
+def _index_dir_by_sha256(sdir: Path) -> dict[str, Path]:
+    resolved_dir = sdir.resolve()
+    if resolved_dir not in _SHA256_DIR_INDEX:
+        idx: dict[str, Path] = {}
+        if resolved_dir.is_dir():
+            for fp in sorted(resolved_dir.iterdir()):
+                if fp.is_file() and fp.suffix.lower() in (".tsv", ".csv", ".txt", ".xlsx"):
+                    h = hashlib.sha256()
+                    with open(fp, "rb") as fh:
+                        for chunk in iter(lambda: fh.read(1 << 20), b""):
+                            h.update(chunk)
+                    idx.setdefault(h.hexdigest().lower(), fp)
+        _SHA256_DIR_INDEX[resolved_dir] = idx
+    return _SHA256_DIR_INDEX[resolved_dir]
+
+
+def _resolve_registered_data_file(
+    raw_fpath: str,
+    panels_tsv_path: Path,
+    *,
+    figure: str = "",
+    data_filename: str = "",
+    panel_id: str = "",
+    expected_sha256: str = "",
+) -> Path:
+    """Resolve a PANELS.tsv current_file entry across Source Data roots, curated_panels/, CWD, and repo root."""
+    raw_str = str(raw_fpath).strip()
+    token_rel = _strip_data_root_token(raw_str)
+    expanded = os.path.expandvars(raw_str).strip()
+    stripped_unexpanded = _strip_data_root_token(expanded)
+    if stripped_unexpanded is not None:
+        expanded = stripped_unexpanded
     p = Path(expanded).expanduser()
     if p.is_file():
         return p
+
+    roots: list[Path] = []
+    seen_roots: set[Path] = set()
+    for env_key in ("SCP2000_SOURCE_DATA_ROOT", "REPRO_DATA_DIR", "FS_PANELS_ROOT", "SCP2000_DATA_ROOT", "SCP2000_RAW_COHORTS_ROOT", "SCP_ROOT"):
+        val = os.path.expandvars(os.environ.get(env_key, "").strip())
+        if val:
+            rp = Path(val).expanduser().resolve()
+            if rp not in seen_roots:
+                seen_roots.add(rp)
+                roots.append(rp)
+    for extra in (Path.cwd().resolve(), _REPO_ROOT.resolve(), panels_tsv_path.parent.resolve()):
+        if extra not in seen_roots:
+            seen_roots.add(extra)
+            roots.append(extra)
+
+    rel_candidates: list[Path] = []
     if not p.is_absolute():
-        roots = []
-        for env_key in ("FS_PANELS_ROOT", "SCP2000_SOURCE_DATA_ROOT", "REPRO_DATA_DIR", "SCP2000_DATA_ROOT"):
-            val = os.path.expandvars(os.environ.get(env_key, "").strip())
-            if val:
-                roots.append(Path(val).expanduser().resolve())
-        roots.extend([_REPO_ROOT, panels_tsv_path.parent])
-        for rt in roots:
-            cand = Path(os.path.expandvars(str(rt / p)))
+        rel_candidates.append(p)
+    if token_rel:
+        tp = Path(token_rel)
+        if not tp.is_absolute() and tp not in rel_candidates:
+            rel_candidates.append(tp)
+
+    for rt in roots:
+        for rel_p in rel_candidates:
+            cand = Path(os.path.expandvars(str(rt / rel_p)))
             if cand.is_file():
                 return cand
-    return p
+
+    # Fallback: resolve against unpacked dataset_staging/curated_panels/ layout
+    fig_tag = (figure or os.environ.get("FS_FIG", "")).strip()
+    basenames: list[str] = []
+    for bn in (
+        p.name,
+        data_filename.strip() if data_filename else "",
+        f"{panel_id}{p.suffix}" if panel_id and p.suffix else "",
+    ):
+        if bn and bn not in basenames:
+            basenames.append(bn)
+
+    exp_sha_norm = str(expected_sha256 or "").strip().lower()
+    if exp_sha_norm.startswith("sha256:"):
+        exp_sha_norm = exp_sha_norm[len("sha256:"):].strip()
+
+    def _matches_exp_sha(fp: Path) -> bool:
+        if not exp_sha_norm:
+            return True
+        digest = hashlib.sha256(fp.read_bytes()).hexdigest().lower()
+        return (digest == exp_sha_norm) if len(exp_sha_norm) == 64 else digest.startswith(exp_sha_norm)
+
+    unverified_hit: Path | None = None
+    for rt in roots:
+        search_dirs = [rt / "registered_panels", rt / "curated_panels"]
+        if rt.name in ("curated_panels", "registered_panels"):
+            search_dirs.insert(0, rt)
+        for sdir in search_dirs:
+            if not sdir.is_dir():
+                continue
+            for bn in basenames:
+                for cand in (
+                    [sdir / bn, sdir / f"{fig_tag}_{bn}"]
+                    if (fig_tag and not bn.startswith(f"{fig_tag}_"))
+                    else [sdir / bn]
+                ):
+                    if cand.is_file():
+                        if _matches_exp_sha(cand):
+                            return cand
+                        if unverified_hit is None:
+                            unverified_hit = cand
+        supp_dir = rt / "supplementary_tables"
+        if supp_dir.is_dir():
+            for bn in basenames:
+                cand_s = supp_dir / bn
+                if cand_s.is_file():
+                    return cand_s
+
+    exp_sha = str(expected_sha256 or "").strip().lower()
+    if exp_sha.startswith("sha256:"):
+        exp_sha = exp_sha[len("sha256:"):].strip()
+    if exp_sha:
+        for rt in roots:
+            for sub_name in ("curated_panels", "registered_panels", "supplementary_tables", ""):
+                sdir = (rt / sub_name) if sub_name else rt
+                if not sdir.is_dir():
+                    continue
+                sha_idx = _index_dir_by_sha256(sdir)
+                if len(exp_sha) == 64 and exp_sha in sha_idx:
+                    return sha_idx[exp_sha]
+                if len(exp_sha) < 64:
+                    for digest, fp in sha_idx.items():
+                        if digest.startswith(exp_sha):
+                            return fp
+    return unverified_hit if unverified_hit is not None else p
 
 
 def _load_panels_registry(prefer_figure: str | None = None) -> tuple[dict[str, dict[str, str]], Path]:
@@ -209,24 +336,29 @@ def _load_panels_registry(prefer_figure: str | None = None) -> tuple[dict[str, d
     return reg, panels_path
 
 
-def _verify_file_sha256(fpath: Path, expected_prefix: str, panel_id: str) -> None:
-    if not expected_prefix:
+def _verify_file_sha256(fpath: Path, expected_digest: str, panel_id: str) -> None:
+    exp = str(expected_digest or "").strip().lower()
+    if exp.startswith("sha256:"):
+        exp = exp[len("sha256:"):].strip()
+    if not exp:
         return
     h = hashlib.sha256()
     with open(fpath, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
-    actual = h.hexdigest()
-    if not actual.startswith(expected_prefix.strip().lower()):
+    actual = h.hexdigest().lower()
+    matched = (actual == exp) if len(exp) == 64 else actual.startswith(exp)
+    if not matched:
+        shown = actual if len(exp) == 64 else actual[:max(len(exp), 16)]
         raise RuntimeError(
-            f"fs.table: SHA-256 mismatch for {panel_id!r}: expected prefix {expected_prefix!r}, "
-            f"got {actual[:16]!r} ({fpath})"
+            f"fs.table: SHA-256 mismatch for {panel_id!r}: expected {exp!r}, "
+            f"got {shown!r} ({fpath})"
         )
 
 
 def table(panel_id: str, as_df: bool = True, verify_sha: bool = True):
     """Load an active panel table from PANELS.tsv, verify its SHA-256 digest, and record provenance."""
-    reg, panels_path = _load_panels_registry(prefer_figure=os.environ.get("FS_FIG"))
+    reg, panels_path = _load_panels_registry(prefer_figure=os.environ.get("FS_FIG", "").strip() or None)
     if panel_id not in reg:
         raise KeyError(f"fs.table: panel_id {panel_id!r} is not registered in {panels_path}")
     row = reg[panel_id]
@@ -235,7 +367,14 @@ def table(panel_id: str, as_df: bool = True, verify_sha: bool = True):
             f"fs.table: panel_id {panel_id!r} is not active (status={row.get('status')!r}, "
             f"reason={row.get('retired_reason')!r}, superseded_by={row.get('superseded_by')!r})"
         )
-    resolved = _resolve_registered_data_file(row["current_file"], panels_path)
+    resolved = _resolve_registered_data_file(
+        row["current_file"],
+        panels_path,
+        figure=row.get("figure", ""),
+        data_filename=row.get("data_filename", ""),
+        panel_id=panel_id,
+        expected_sha256=row.get("sha256", ""),
+    )
     if not resolved.is_file():
         raise FileNotFoundError(
             f"fs.table: data file for panel_id {panel_id!r} not found at {resolved} "
@@ -265,7 +404,7 @@ def write_used_tables(out_dir: str | None = None) -> str | None:
     """Write USED_TABLES.json recording all panel IDs and SHA-256 digests consumed during script execution."""
     if not _USED_TABLES:
         return None
-    target_dir = out_dir or _USED_OUT_DIR or os.environ.get("FS_OUT_DIR")
+    target_dir = out_dir or _USED_OUT_DIR or (os.environ.get("FS_OUT_DIR", "").strip() or None)
     if not target_dir:
         main_mod = _sys.modules.get("__main__")
         main_file = getattr(main_mod, "__file__", None)
@@ -324,7 +463,7 @@ def _ramp(stops: list[str], f: float) -> str:
 
 def bench_stops(fig: str | None = None):
     """Return the configured benchmark color-ramp stops for the given figure ID (or FS_FIG)."""
-    fig = fig or os.environ.get("FS_FIG", "")
+    fig = fig or os.environ.get("FS_FIG", "").strip()
     return _BR["palettes"][_BR["figure_palette"].get(fig, _BR["default_palette"])]
 
 

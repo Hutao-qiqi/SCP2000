@@ -1,16 +1,20 @@
-"""Supplementary Figure 1: SCP2000 architecture, laid out after AlphaGenome Extended Data Fig. 1.
-Source of every block: docs/SCP2000_MODEL_METHODOLOGY_AND_SC_SPATIAL_BENCHMARK.md (SCP2000, feat/human-shared-program), section 1.
-Generates FigS1.drawio XML architecture diagram (open or export via Diagrams.net / `drawio -x -f pdf FigS1.drawio`)."""
+"""Build the Supplementary Figure 1 draw.io XML schematic of the SCP2000 model architecture.
+
+Generates vector diagram cells detailing the transcriptome sample encoder, site content tower, intra-protein three-dimensional distance-biased attention, delta-FiLM conditioning, mean-divergence split, parent-protein baseline, and synthesis readout heads. This diagram documents the structural design linking transcriptomic inputs to site-level phosphorylation predictions.
+"""
+import os
 import sys
 from pathlib import Path
 from xml.sax.saxutils import escape
 V = sys.argv[1] if len(sys.argv) > 1 else 'v1'
-OUT = Path(__file__).parent / 'FigS1.drawio'
+_out_dir = os.environ.get('FS_OUT_DIR', '').strip()
+OUT = (Path(_out_dir) if _out_dir else Path(__file__).parent) / 'FigS1.drawio'
+OUT.parent.mkdir(parents=True, exist_ok=True)
 
 FONT = 'Arial'
 BLUE, TEAL, GREEN, GLT, YEL, GREY, LAV, PEACH = '#CFE2F3', '#CDE5E2', '#D5E8C9', '#E6F0DE', '#F5F2C2', '#EBEBEB', '#DCD3E8', '#F7DFCB'
 INK, LINE = '#222222', '#555555'
-FS = float(__import__('os').environ.get('FS', '1.3'))
+FS = float(os.environ.get('FS', '').strip() or '1.3')
 fz = lambda v: round(v * FS, 1)
 cells, n = [], [0]
 
@@ -128,7 +132,7 @@ for x, h in zip(hx, heads):
     E(None, hb, sp=(x + 56, 975))
 T(12, 1048, 478, 24, 'Downstream readouts', fs=12.5, align='center')
 
-# ---------------- b1 sample encoder (v2: 3 parallel branches -> merge 512->256) ----------------
+# ---------------- b1 sample encoder (3 parallel branches -> merge 512->256) ----------------
 ox, oy = 520, R1Y
 s_in = [
     (ox + 8,   'Expression<br>(18,655)', BLUE),

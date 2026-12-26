@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare high-density, multi-master, multi-hue tables and PANEL_META.json for Figure S20 strictly via fs.table."""
+"""Prepare Supplementary Figure 20 data tables for receptor tyrosine kinase activation and anti-angiogenic bypass.
+
+Compiles a 30-receptor CPTAC mass-spectrometry census, FRS2 deconvolution comparisons, ccRCC Visium dropout-rescue ring matrices, 20-screen FGFR and VEGFR inhibitor sign-flip heatmaps, selectivity forests, and PDX versus monoculture response comparisons. These outputs test whether predicted phosphorylation detects unactivated receptors and FGF-mediated resistance.
+"""
 from __future__ import annotations
 
 import json
@@ -16,13 +19,12 @@ os.environ.setdefault("FS_FIG", "FigS20")
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 D.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(HERE.parent / "_lib"))
 import fs_tokens as fs
-import cima
 
 fs.apply(out_dir=str(OUT_DIR))
 
@@ -114,7 +116,6 @@ meta["data/B_rtk_silent.tsv"] = {}
 # ==============================================================================
 def _short_ms_lbl(rw) -> str:
     s = str(rw["ms_ground_truth_readout"])
-    nt = int(rw["n_tumors"])
     if "Locked FGFR1 4-Site" in s:
         base = "FRS2 4-site"
     elif "Endothelial-Deconvolved" in s:
@@ -235,7 +236,7 @@ meta["data/D_visium_rings.tsv"] = {
 }
 
 # ==============================================================================
-# Panel E: Full-Row Hero Matrix — All 20 Multi-Screen FGFR/VEGFR TKI Reversal Atlas
+# Panel E: Full-row matrix of 20 multi-screen FGFR/VEGFR TKI reversal screens
 # ==============================================================================
 DB_SHORT = {"PRISM Kidney RCC": "RCC", "GDSC2": "GD", "CTRPv2": "CT", "PRISM Secondary": "PR"}
 DB_COL = {"PRISM Kidney RCC": C_CRIMSON, "GDSC2": C_VIOLET, "CTRPv2": C_TEAL, "PRISM Secondary": C_AMBER}

@@ -1,3 +1,7 @@
+"""Prepare Supplementary Figure 11 data tables for histology-derived signaling, driver mutations, and dark kinases.
+
+Processes whole-slide imaging summaries, proteomic fidelity benchmarks, somatic driver AUROC distributions, spatial ecotype interface survival forests, and dark-kinase spatial enrichment tables into plotting TSVs and metadata. These outputs evaluate whether morphology-inferred phosphorylation recovers tumor mutations, microenvironmental interactions, and understudied kinase activity.
+"""
 from __future__ import annotations
 
 import json as _json
@@ -12,7 +16,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR = HERE / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -187,7 +191,7 @@ for _, rw in df_h1_dark.iterrows():
     st_dark = bm.stars(pv_dark)
     h1_rows.append(dict(facet=fac_lbl, method="f0", label="Parent F0", color=COL_F0, value=float(rw["auroc_parent_f0"])))
     h1_rows.append(dict(facet=fac_lbl, method="mrna", label="Kinase mRNA", color=COL_MRNA, value=float(rw["auroc_kinase_mrna"])))
-    h1_rows.append(dict(facet=fac_lbl, method="puredark_scp", label="Pure-dark 3D", color=COL_SCP,
+    h1_rows.append(dict(facet=fac_lbl, method="puredark_scp", label="Understudied 3D", color=COL_SCP,
                         value=float(rw["auroc_puredark_afk3d_scp2000"]), bracket_vs="all", star=st_dark))
 pd.DataFrame(h1_rows).to_csv(DATA_DIR / "H1_sc14936_puredark.tsv", sep="\t", index=False)
 

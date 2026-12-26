@@ -1,4 +1,10 @@
-"""Figure 3: allocate the plotted fields before placing annotation rails."""
+"""
+Physical-unit layout and panel refinement module for Figure 3 driver analyses. Positions
+all 33 axes in millimeters, redraws KRAS versus wild-type RAF1-BRAF CRISPR dependency
+violins, refines BTRC docking legends, cleans volcano callouts, and plots paired I-SPY2
+pathological complete response strata. Aligns structural, genetic, and clinical evidence
+linking oncogenic signaling to therapeutic response.
+"""
 import numpy as np
 from matplotlib.text import Annotation
 
@@ -47,7 +53,7 @@ def refine(fig, table_root):
     box(10, 107, 7.8, 131.7, 43.2)
     box(11, 144.2, 7.8, 172.5, 43.2)
 
-    # 3C: vertical violin + IQR box plot (KRAS vs WT) for unmistakable vertical shift contrast
+    # 3C: vertical violin + IQR box plot (KRAS vs WT)
     import pandas as _pd3
     _df_3c = _pd3.read_csv(table_root / "B2_kras_raf1_ridgeline.tsv", sep="\t")
     _ax3c = axes[11]
@@ -117,25 +123,26 @@ def refine(fig, table_root):
     for p in axes[18].patches:
         if p.get_height()<.02:
             p.set_visible(False)
-    bars = axes[18].child_axes[-1]
-    for text in axes[18].texts:
-        if text.get_text() in ("BTRC docking", "−P", "-P", "+P"):
-            text.set_visible(False)
-    from matplotlib.patches import Patch
-    bars.legend(
-        handles=[
-            Patch(facecolor="#1E5EA8", edgecolor="none", label="−P"),
-            Patch(facecolor="#CC2947", edgecolor="none", label="+P"),
-        ],
-        loc="lower right", bbox_to_anchor=(1.0, 1.02), ncol=2, frameon=False,
-        fontsize=6.5, handlelength=0.95, handleheight=0.75, handletextpad=0.35,
-        columnspacing=0.9, borderaxespad=0.0,
-    )
-    bars.set_ylabel("BTRC ipTM", fontsize=6.5, labelpad=.1)
-    for text in bars.texts:
-        if text.get_text() in ("0.67", "0.88"):
-            x, y = text.get_position()
-            text.set_position((x, .95 if text.get_text()=="0.88" else .814))
+    if axes[18].child_axes:
+        bars = axes[18].child_axes[-1]
+        for text in axes[18].texts:
+            if text.get_text() in ("BTRC docking", "−P", "-P", "+P"):
+                text.set_visible(False)
+        from matplotlib.patches import Patch
+        bars.legend(
+            handles=[
+                Patch(facecolor="#1E5EA8", edgecolor="none", label="−P"),
+                Patch(facecolor="#CC2947", edgecolor="none", label="+P"),
+            ],
+            loc="lower right", bbox_to_anchor=(1.0, 1.02), ncol=2, frameon=False,
+            fontsize=6.5, handlelength=0.95, handleheight=0.75, handletextpad=0.35,
+            columnspacing=0.9, borderaxespad=0.0,
+        )
+        bars.set_ylabel("BTRC ipTM", fontsize=6.5, labelpad=.1)
+        for text in bars.texts:
+            if text.get_text() in ("0.67", "0.88"):
+                x, y = text.get_position()
+                text.set_position((x, .95 if text.get_text()=="0.88" else .814))
 
     box(19, 9.4, 120.8, 38.3, 156.1)
     box(20, 59.6, 120.8, 75.6, 156.1)
@@ -218,7 +225,7 @@ def refine(fig, table_root):
     forest.set_yticks(forest.get_yticks(), [t.get_text().replace("PARPi7 signature","PARPi7") for t in forest.get_yticklabels()])
     for i in (8, 10, 19, 26, 27, 29, 30, 31):
         axes[i].tick_params(labelsize=6.55, pad=1.0)
-    # Compare response strata at each observed treatment, removing only cross-arm horizontal lines (keep endpoint markers!).
+    # Compare response strata at each observed treatment, removing cross-arm horizontal lines while retaining endpoint markers.
     for ln in list(ddr.lines):
         ln.set_linestyle("none")
     import pandas as pd

@@ -1,5 +1,10 @@
-"""Figure 6 (Round 3.2 — Strict Invisible Bounding Boxes, CMI + pCR Panel H, Colorbar Matrix G, Zero Result Text in Titles).
-Every panel A-K sits strictly inside its own rectangular grid bounding box with zero leaking labels.
+"""
+Layout and panel refinement module for Figure 6 clinical trial evaluations. Rebuilds
+millimeter-positioned axes from source tables, draws diverging effect and AUC heatmaps
+with masked missing entries, standardizes spine styling and typography, and resolves
+panel tables across local or configured archive paths. Enables reproducible presentation
+of biomarker stratification, treatment response, and survival outcomes across clinical
+cohorts.
 """
 from __future__ import annotations
 
@@ -7,7 +12,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib as mpl
-import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 from matplotlib.patches import Polygon, Rectangle
 from matplotlib.lines import Line2D
@@ -68,10 +72,49 @@ def _panel_letter(fig, letter, x, y, W=174.0, H=225.0):
     )
 
 
+def _resolve_fig6_tsv(data_dir: Path, filename: str, panel_let: str = "") -> Path | None:
+    """Resolve a Fig6 table from data_dir, repo Fig6/data, or configured Source Data roots."""
+    local = data_dir / filename
+    if local.is_file():
+        return local
+    repo_local = Path(__file__).resolve().parents[1] / "Fig6" / "data" / filename
+    if repo_local.is_file():
+        return repo_local
+    try:
+        import fs_tokens as fs
+        reg_p = fs._resolve_registered_data_file(
+            filename,
+            fs._resolve_panels_tsv(),
+            figure="Fig6",
+            data_filename=filename,
+            panel_id=Path(filename).stem,
+        )
+        if reg_p.is_file():
+            return reg_p
+    except Exception:
+        pass
+    import os
+    cand_names = [filename, f"Fig6_{filename}"]
+    if panel_let:
+        cand_names.insert(0, f"Fig6_{panel_let}_{filename}")
+    for env_key in ("SCP2000_SOURCE_DATA_ROOT", "FS_PANELS_ROOT", "REPRO_DATA_DIR", "SCP2000_DATA_ROOT"):
+        raw_v = os.path.expandvars(os.environ.get(env_key, "").strip())
+        if not raw_v:
+            continue
+        rt = Path(raw_v).expanduser().resolve()
+        for sub in (rt / "curated_panels", rt / "Fig6" / "data", rt / "figures" / "Fig6" / "data", rt):
+            if not sub.is_dir():
+                continue
+            for nm in cand_names:
+                cand = sub / nm
+                if cand.is_file():
+                    return cand
+    return None
+
+
 def refine(fig, data_dir):
     W, H = 174.0, 225.0
     data_dir = Path(data_dir)
-    slot_dir = Path("./external_data/experiments/figure_studio/special/figs6_clinical/out")
 
     for ax in list(fig.axes):
         fig.delaxes(ax)
@@ -83,8 +126,10 @@ def refine(fig, data_dir):
     # ==========================================================================
     ax_a = _add_ax(fig, 1.5, 1.0, 65.0, 36.2)
     ax_a.axis("off")
-    _fig6a_art = Path("./external_data/experiments/figure_studio/figures/Fig6/data/Fig6A_pr74_art_only.png")
-    if _fig6a_art.exists():
+    _fig6a_art = data_dir / "Fig6A_pr74_art_only.png"
+    if not _fig6a_art.is_file():
+        _fig6a_art = Path(__file__).resolve().parents[1] / "Fig6" / "data" / "Fig6A_pr74_art_only.png"
+    if _fig6a_art.is_file():
         ax_a.imshow(mpimg.imread(_fig6a_art), interpolation="lanczos", aspect="equal")
     _panel_letter(fig, "A", 1.5, 1.0)
     # Unified formula typography at bottom of 6A
@@ -97,35 +142,48 @@ def refine(fig, data_dir):
 
     # Panel B [69.5 .. 172.5]: Left ~38% candidate kinase comparison + Right ~62% streamlined 8-row patient heatmap
     _panel_letter(fig, "B", 69.5, 1.0)
-    df_bc = pd.read_csv(data_dir / "B_kinase_components.tsv", sep="\t")
+    _p_bc = _resolve_fig6_tsv(data_dir, "B_kinase_components.tsv", panel_let="B")
     ax_bc = _add_ax(fig, 83.2, 6.4, 24.5, 34.4)
-    _clean_ax(ax_bc, keep=("left", "bottom"))
-    ax_bc.axvline(0.0, color=MUTED, lw=0.7, ls="--", zorder=1)
-    y_bc = [0.0, 0.9, 1.8, 3.0, 3.9, 5.25]
-    ax_bc.axhline(2.4, color=LIGHT, lw=0.5, ls=":")
-    ax_bc.axhline(4.55, color=LIGHT, lw=0.55)
-    for idx, rw in df_bc.iterrows():
-        yp = y_bc[idx]
-        est, lo, hi = float(rw["log2_hr"]), float(rw["lo"]), float(rw["hi"])
-        col = str(rw["color"])
-        if int(rw["is_diamond"]) == 1:
-            verts = [(lo, yp), (est, yp - 0.25), (hi, yp), (est, yp + 0.25)]
-            ax_bc.add_patch(Polygon(verts, facecolor=col, edgecolor=col, lw=0.6, zorder=4))
-        else:
-            ax_bc.plot([lo, hi], [yp, yp], color=col, lw=1.15, zorder=3)
-            ax_bc.scatter([est], [yp], s=18, facecolor=col, edgecolor="white", linewidths=0.4, zorder=5)
-    ax_bc.set_yticks(y_bc)
-    bc_lbls = ["Combined" if str(x) == "Five-kinase score" else str(x) for x in df_bc["label"]]
-    ax_bc.set_yticklabels(bc_lbls, fontsize=6.5, color=INK)
-    ax_bc.get_yticklabels()[-1].set_fontweight("bold")
-    ax_bc.tick_params(axis="y", length=0, pad=2.0)
-    ax_bc.set_ylim(5.85, -0.60)
-    ax_bc.set_xlim(-1.25, 1.15)
-    ax_bc.set_xticks([-1, 0, 1])
-    ax_bc.set_xticklabels(["−1", "0", "1"])
-    ax_bc.set_xlabel("Interaction log₂(HR)", fontsize=6.5, color=INK, labelpad=1.2)
-    fig.text(83.5 / W, 1.0 - 4.4 / H, "← Comb.", ha="left", va="center", fontsize=6.5, color=RED)
-    fig.text(107.5 / W, 1.0 - 4.4 / H, "Sun. →", ha="right", va="center", fontsize=6.5, color=TEAL)
+    if _p_bc is not None:
+        df_bc = pd.read_csv(_p_bc, sep="\t")
+        _clean_ax(ax_bc, keep=("left", "bottom"))
+        ax_bc.axvline(0.0, color=MUTED, lw=0.7, ls="--", zorder=1)
+        y_bc = [0.0, 0.9, 1.8, 3.0, 3.9, 5.25]
+        ax_bc.axhline(2.4, color=LIGHT, lw=0.5, ls=":")
+        ax_bc.axhline(4.55, color=LIGHT, lw=0.55)
+        for idx, rw in df_bc.iterrows():
+            if idx >= len(y_bc):
+                break
+            yp = y_bc[idx]
+            est, lo, hi = float(rw["log2_hr"]), float(rw["lo"]), float(rw["hi"])
+            col = str(rw["color"])
+            if int(rw["is_diamond"]) == 1:
+                verts = [(lo, yp), (est, yp - 0.25), (hi, yp), (est, yp + 0.25)]
+                ax_bc.add_patch(Polygon(verts, facecolor=col, edgecolor=col, lw=0.6, zorder=4))
+            else:
+                ax_bc.plot([lo, hi], [yp, yp], color=col, lw=1.15, zorder=3)
+                ax_bc.scatter([est], [yp], s=18, facecolor=col, edgecolor="white", linewidths=0.4, zorder=5)
+        n_bc = min(len(df_bc), len(y_bc))
+        ax_bc.set_yticks(y_bc[:n_bc])
+        bc_lbls = ["Combined" if str(x) == "Five-kinase score" else str(x) for x in df_bc["label"].iloc[:n_bc]]
+        ax_bc.set_yticklabels(bc_lbls, fontsize=6.5, color=INK)
+        if n_bc > 0:
+            ax_bc.get_yticklabels()[-1].set_fontweight("bold")
+        ax_bc.tick_params(axis="y", length=0, pad=2.0)
+        ax_bc.set_ylim(5.85, -0.60)
+        ax_bc.set_xlim(-1.25, 1.15)
+        ax_bc.set_xticks([-1, 0, 1])
+        ax_bc.set_xticklabels(["−1", "0", "1"])
+        ax_bc.set_xlabel("Interaction log₂(HR)", fontsize=6.5, color=INK, labelpad=1.2)
+        fig.text(83.5 / W, 1.0 - 4.4 / H, "← Comb.", ha="left", va="center", fontsize=6.5, color=RED)
+        fig.text(107.5 / W, 1.0 - 4.4 / H, "Sun. →", ha="right", va="center", fontsize=6.5, color=TEAL)
+    else:
+        ax_bc.set(xlim=(0, 1), ylim=(0, 1), xticks=[], yticks=[], facecolor="#F8FAFC")
+        for sp in ax_bc.spines.values():
+            sp.set_visible(True)
+            sp.set_color("#CBD5E1")
+            sp.set_linewidth(0.5)
+        ax_bc.text(0.5, 0.5, "Missing:\nB_kinase_components.tsv", ha="center", va="center", fontsize=6.0, color=MUTED, transform=ax_bc.transAxes)
 
     # Right ~62%: Streamlined 8-row patient heatmap (NO CF8, NO FGFR1, NO Tumor/Bulk confusion)
     df_b = pd.read_csv(data_dir / "B_javelin_726_heatmap.tsv", sep="\t")
@@ -578,25 +636,36 @@ def refine(fig, data_dir):
     fig.text(44.0 / W, 1.0 - 185.0 / H, "CheckMate (n = 311)", ha="left", va="top", fontsize=6.5, color=MUTED)
 
     # Left half: 22-factor CheckMate treatment-interaction screen (log2(HR) vs -log10(q))
-    df_sc = pd.read_csv(data_dir / "I_cf6_22factors_screen.tsv", sep="\t")
+    _p_sc = _resolve_fig6_tsv(data_dir, "I_cf6_22factors_screen.tsv", panel_let="I")
     ax_is = _add_ax(fig, 8.8, 190.5, 22.8, 27.8)
-    _clean_ax(ax_is)
-    fdr_y = -np.log10(0.05)
-    ax_is.axvline(0.0, color=LIGHT, lw=0.6, ls=":", zorder=1)
-    ax_is.axhline(fdr_y, color=RED, lw=0.7, ls="--", zorder=2)
-    ax_is.text(-0.42, fdr_y + 0.05, "FDR = 0.05", ha="left", va="bottom", fontsize=6.5, color=RED)
-    bg = df_sc[df_sc["is_cf6"] == 0]
-    fg = df_sc[df_sc["is_cf6"] == 1].iloc[0]
-    ax_is.scatter(bg["log2_hr"], bg["neg_log10_q"], s=14, facecolor="#94A3B8", edgecolor="white", linewidths=0.3, alpha=0.85, zorder=3)
-    ax_is.scatter([float(fg["log2_hr"])], [float(fg["neg_log10_q"])], s=28, facecolor=RED, edgecolor="white", linewidths=0.5, zorder=5)
-    ax_is.text(float(fg["log2_hr"]) - 0.06, float(fg["neg_log10_q"]), "CF6", ha="right", va="center", fontsize=6.5, fontweight="bold", color=RED, zorder=6)
-    ax_is.set_xlim(-0.46, 0.82)
-    ax_is.set_ylim(-0.08, 1.92)
-    ax_is.set_xticks([-0.4, 0, 0.4, 0.8])
-    ax_is.set_xticklabels(["−0.4", "0", "0.4", "0.8"])
-    ax_is.set_yticks([0, 0.8, 1.6])
-    ax_is.set_xlabel("log₂(HR)", fontsize=6.5, color=INK, labelpad=1.0)
-    ax_is.set_ylabel("−log₁₀(q)", fontsize=6.5, color=INK, labelpad=1.0)
+    if _p_sc is not None:
+        df_sc = pd.read_csv(_p_sc, sep="\t")
+        _clean_ax(ax_is)
+        fdr_y = -np.log10(0.05)
+        ax_is.axvline(0.0, color=LIGHT, lw=0.6, ls=":", zorder=1)
+        ax_is.axhline(fdr_y, color=RED, lw=0.7, ls="--", zorder=2)
+        ax_is.text(-0.42, fdr_y + 0.05, "FDR = 0.05", ha="left", va="bottom", fontsize=6.5, color=RED)
+        bg = df_sc[df_sc["is_cf6"] == 0]
+        fg_rows = df_sc[df_sc["is_cf6"] == 1]
+        ax_is.scatter(bg["log2_hr"], bg["neg_log10_q"], s=14, facecolor="#94A3B8", edgecolor="white", linewidths=0.3, alpha=0.85, zorder=3)
+        if not fg_rows.empty:
+            fg = fg_rows.iloc[0]
+            ax_is.scatter([float(fg["log2_hr"])], [float(fg["neg_log10_q"])], s=28, facecolor=RED, edgecolor="white", linewidths=0.5, zorder=5)
+            ax_is.text(float(fg["log2_hr"]) - 0.06, float(fg["neg_log10_q"]), "CF6", ha="right", va="center", fontsize=6.5, fontweight="bold", color=RED, zorder=6)
+        ax_is.set_xlim(-0.46, 0.82)
+        ax_is.set_ylim(-0.08, 1.92)
+        ax_is.set_xticks([-0.4, 0, 0.4, 0.8])
+        ax_is.set_xticklabels(["−0.4", "0", "0.4", "0.8"])
+        ax_is.set_yticks([0, 0.8, 1.6])
+        ax_is.set_xlabel("log₂(HR)", fontsize=6.5, color=INK, labelpad=1.0)
+        ax_is.set_ylabel("−log₁₀(q)", fontsize=6.5, color=INK, labelpad=1.0)
+    else:
+        ax_is.set(xlim=(0, 1), ylim=(0, 1), xticks=[], yticks=[], facecolor="#F8FAFC")
+        for sp in ax_is.spines.values():
+            sp.set_visible(True)
+            sp.set_color("#CBD5E1")
+            sp.set_linewidth(0.5)
+        ax_is.text(0.5, 0.5, "22-factor screen\n(unpack Source Data)", ha="center", va="center", fontsize=6.0, color=MUTED, transform=ax_is.transAxes)
 
     # Right half: CheckMate CF6 biological correlations (Pearson r) — 2 clean groups
     df_i = pd.read_csv(data_dir / "I_cf6_multiomics_matrix.tsv", sep="\t")

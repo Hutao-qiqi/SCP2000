@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""FigS16 data preparation (tables only, zero matplotlib imports).
+"""Prepare Supplementary Figure 16 data tables for nested trial survival, decision curves, and drug screens.
 
-Builds 8 Nature Medicine-style visual clinical panels (A-H) with zero invented abbreviations,
-zero HR/P forest spreadsheets, zero lollipop charts, zero +/- diverging bar charts, and complete
-n, HR / r / AUROC, and P / q annotations across all panels via fs.table().
+Generates nested multivariable Cox interaction bars, cutpoint sweeps, ICON7 and CheckMate Kaplan-Meier curves, pooled meta-analysis forests, false-discovery benchmarks, multi-omic decoding bubbles, pan-ICI response bars, synthetic-lethal volcanoes, and decision-curve analyses. These tables quantify clinical utility and mechanistic grounding beyond transcriptomic baselines.
 """
 from __future__ import annotations
 
@@ -20,7 +18,7 @@ from scipy.stats import pearsonr
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR = HERE / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -43,8 +41,8 @@ t_ici = fs.table("FigS7j_ICI_Monotherapy_LCK")
 t_fgfr1_18 = fs.table("Fig7e_18Cohorts_Pooled")
 t_s16e = fs.table("FigS16e_CST_vs_20PC_RNA_HeadToHead")
 t_s16f = fs.table("FigS16f_CST_CF6_Decoding_and_MultivarCox")
-t_s16gh = fs.table("FigS16g_PanICI_CMS_SLI_Combo")
-t_volc = fs.table("FigS16h_CCLE_CMS_TargetVolcano")
+t_s16gh = fs.table("FigS16gh_PanICI_CMS_SLI_and_DrugRescue")
+t_volc = fs.table("FigS16h_CCLE_CMS_Rescue_Volcano")
 t_dca_s16 = fs.table("FigS16j_Decision_Curve_DCA")
 t_cf6_4l = fs.table("Fig6h_CST_CF6_FourLayer_Dissection")
 t_clin_pt = fs.table("Fig6_Clinical_Patient_Stratification")
@@ -294,7 +292,7 @@ pd.DataFrame(rows_c2).to_csv(DATA_DIR / "C2_icon7_baselines.tsv", sep="\t", inde
 
 
 # ==============================================================================
-# PANEL D — Sunitinib 514 & CheckMate 025 Stratified KM (D1) + Pooled HR Forest (D2, zero +/- bars!)
+# PANEL D - Sunitinib 514 & CheckMate 025 Stratified KM (D1) + Pooled HR Forest (D2)
 # ==============================================================================
 sun_pt = t_clin_pt[t_clin_pt["record_type"] == "SUNITINIB514_PT"].copy()
 sun_pt["vegf_hi"] = (sun_pt["score_primary"] >= 0.0).astype(int)
@@ -385,7 +383,7 @@ pd.DataFrame(rows_e2).to_csv(DATA_DIR / "E2_javelin_cf8_scatter.tsv", sep="\t", 
 
 
 # ==============================================================================
-# PANEL F — CST_CF6 Multi-Omic Bubble Matrix (F1, zero +/- bars!) & CheckMate Clinical Benefit Stack (F2)
+# PANEL F - CST_CF6 Multi-Omic Bubble Matrix (F1) & CheckMate Clinical Benefit Stack (F2)
 # ==============================================================================
 dec_f = t_s16f[t_s16f["section"] == "DECODING_CF6"].set_index("item_key")
 rw_mv_cf6 = t_s16f[t_s16f["item_key"] == "joint_cf6"].iloc[0]
@@ -444,23 +442,24 @@ pd.DataFrame(rows_f2).to_csv(DATA_DIR / "F2_cf6_cm_benefit_stack.tsv", sep="\t",
 # PANEL G — Pure D_shared 6-Cohort Pan-ICI (n = 735) 2D CMS x SLI Benchmark (with n & P in headers)
 # ==============================================================================
 g_sub = t_s16gh[t_s16gh["section"] == "S16G_PANICI_AUROC"].copy()
+g_sub["method"] = g_sub["method"].replace({"2D CMS+SLI": "Mitotic–synapse", "F0 Control": "Predicted protein"})
 g_col_map = {
-    "2D CMS+SLI": C_CRIMSON,
+    "Mitotic–synapse": C_CRIMSON,
     "IFNG-6 RNA": C_SLATE,
     "PD-L1 RNA":  C_GRAY,
     "CD8/CYT":    C_MIST,
-    "F0 Control": C_LIGHT,
+    "Predicted protein": C_LIGHT,
 }
 g_keep = [
-    ("All ICI (n=735)",   "All ICI",    ["F0 Control", "CD8/CYT", "PD-L1 RNA", "IFNG-6 RNA", "2D CMS+SLI"]),
-    ("Hot CD8+ (n=347)",  "Hot CD8+",   ["PD-L1 RNA", "2D CMS+SLI"]),
-    ("Cold CD8- (n=388)", "Cold CD8−",  ["CD8/CYT", "2D CMS+SLI"]),
-    ("Everolimus (n=67)", "Everolimus", ["2D CMS+SLI"]),
+    ("All ICI (n=735)",   "All ICI",    ["Predicted protein", "CD8/CYT", "PD-L1 RNA", "IFNG-6 RNA", "Mitotic–synapse"]),
+    ("Hot CD8+ (n=347)",  "Hot CD8+",   ["PD-L1 RNA", "Mitotic–synapse"]),
+    ("Cold CD8- (n=388)", "Cold CD8−",  ["CD8/CYT", "Mitotic–synapse"]),
+    ("Everolimus (n=67)", "Everolimus", ["Mitotic–synapse"]),
 ]
 g_rows = []
 for raw_fac, disp_fac, mlist in g_keep:
     sub_f = g_sub[g_sub["facet"] == raw_fac]
-    rw_own = sub_f[sub_f["method"] == "2D CMS+SLI"].iloc[0]
+    rw_own = sub_f[sub_f["method"] == "Mitotic–synapse"].iloc[0]
     n_g = int(rw_own["n"])
     p_g = float(rw_own["p_val"])
     fac_g = f"{disp_fac} (n={n_g})\n{fmt_p_bound(p_g)}"
@@ -625,4 +624,4 @@ panel_meta = {
 (DATA_DIR / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
 fs.write_used_tables(str(OUT_DIR))
-print("FigS16 prep complete: zero abbreviations, zero forest tables, zero lollipops, zero +/- bars, full n/HR/P.")
+print("FigS16 prep complete.")

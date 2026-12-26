@@ -112,9 +112,17 @@ below (`LICENSE-DATA`).
    for non-commercial theoretical modeling only, are not bundled under
    `Apache-2.0`, and are not relicensed under conflicting terms.
 
-6. Research Use Only (Non-Clinical Disclaimer)
-   All software, pretrained model weights, inferred phosphoproteomic profiles,
-   and clinical-trial, pharmacological, or toxicological analyses are provided
-   strictly for non-clinical academic research and are not intended, validated,
-   cleared, or approved by any regulatory authority (including FDA, EMA, or
-   NMPA) for clinical diagnostic, prognostic, or patient-treatment decisions.
+6. Non-Clinical Disclaimer & Limitation of Warranty
+   The SCP2000 source code (Software Copyright (c) 2026 Shuye Liu) is provided
+   under the Apache License, Version 2.0 on an "AS IS" BASIS, WITHOUT WARRANTIES
+   OR CONDITIONS OF ANY KIND (per Sections 7 and 8 of the Apache License,
+   Version 2.0), carries no medical or clinical warranty, and is not intended,
+   validated, cleared, or approved by any regulatory authority (including FDA,
+   EMA, or NMPA) as a clinical diagnostic, prognostic, or treatment device.
+   Nothing in this disclaimer restricts the rights granted under the Apache
+   License, Version 2.0 for the software; non-commercial use restrictions apply
+   solely to the separately licensed `CC BY-NC 4.0` pretrained model weights and
+   SCP2000 Atlas data described in Section 2, which--together with all inferred
+   phosphoproteomic profiles and clinical-trial, pharmacological, or
+   toxicological outputs--are intended solely for non-clinical research and not
+   for patient-care or regulatory decision-making.

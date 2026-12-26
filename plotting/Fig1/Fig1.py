@@ -1,20 +1,7 @@
 #!/usr/bin/env python3
-"""
-SCP2000 Figure 1 — Cell Double-Column Full-Page Build (174.0 x 225.0 mm, Panels A–I)
-HEOCA Fig. 1 (a–j)-Proportioned Space-Maximized Architecture:
-  - A (Top-Left, 114.0 x 69.8 mm, exact 1600:980 ratio): High-complexity schematic (SCP2000_Fig1a_editable.pdf).
-  - B (Top-Right, 56.0 x 69.8 mm, HEOCA Fig. 1c–d): Modality log-bars + 8-Organ stacked bars (2,501 cohorts).
-  - C (Mid-Left, 114.0 x 54.0 mm): Hero 793 tumors x 200 sites 4-layer heatmap (MS / SCP2000 / mRNA / Protein)
-      + per-site r strip + Cold-start unseen ladder (Top 20% 78.6% MS ceiling, Seen, Unseen, BLAST <30%).
-  - D (Mid-Right, 55.5 x 54.0 mm): 44 canonical RPPA switches (0.394 vs 0.164, 86.4%) + parent-decoupled catalytic strata.
-  - E (Bottom Full Width, 174.0 x 92.5 mm, HEOCA Fig. 1g–j):
-      Top: 3 cohesive 210,662-sample modality-harmonized cosine UMAPs (Broad lineage | 12 Signaling states | Modality).
-      Bottom: Massive 12 States x 96 Signature Kinases diagonal Atlas heatmap + Ward dendrogram +
-      3 right synchronized stacked proportion tracks (Lineage | Modality | Organ) + numbered state badges 1–12.
-"""
+"""Assembles the full-page Figure 1 layout combining the model architecture schematic, cohort modality and organ-system composition, four-layer tumor-by-site comparison heatmap with per-site correlation strip and cold-start ladder, canonical RPPA switches, decoupled catalytic strata, and multi-modality UMAP embeddings with kinase heatmaps. This summarizes SCP2000 architecture, training-data breadth, cross-cohort generalization, and pan-cancer signaling organization."""
 from __future__ import annotations
 
-import csv
 import io
 import json
 import os
@@ -28,14 +15,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
-from matplotlib.patches import FancyBboxPatch, Rectangle
-from scipy.cluster.hierarchy import dendrogram, leaves_list, linkage
-from scipy.spatial.distance import pdist
+from matplotlib.patches import Rectangle
+from scipy.cluster.hierarchy import leaves_list, linkage
 from PIL import Image, ImageDraw
 
 os.environ.setdefault("FS_FIG", "Fig1")
 HERE = Path(__file__).resolve().parent
-STUDIO = Path(os.environ.get("SCP_FIGURE_STUDIO", str(HERE.parents[1])))
+STUDIO = Path(os.environ.get("SCP_FIGURE_STUDIO", "").strip() or str(HERE.parents[1]))
 _LIB_DIR = (HERE.parent / "_lib") if (HERE.parent / "_lib/fs_tokens.py").is_file() else (STUDIO / "lib/py")
 if not (_LIB_DIR / "fs_tokens.py").is_file():
     raise FileNotFoundError("Could not locate _lib/fs_tokens.py; set SCP_FIGURE_STUDIO if running outside repository")
@@ -46,21 +32,21 @@ import cima
 from scipy import stats as _sp_stats
 
 FS_ROOT = STUDIO
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 fs.apply(out_dir=str(OUT_DIR))
 
 
 # ==============================================================================
-# 1. Load ALL Fig1 SSOT tables cleanly via fs.table() / fs.path()
+# 1. Load Fig1 tables via fs.table() / fs.path()
 # ==============================================================================
 t_rppa_site = fs.table("Fig1c_Canonical_RPPA_PerSite")
 t_ceil_sent = fs.table("Fig1c_Ceiling_and_Sentinels")
-t_siter11   = fs.table("Fig1c_AllMethods_Fair32k_Ref")
+t_siter11   = fs.table("Fig1c_AllMethods_Fair32k_Ceiling")
 t_ksea159   = fs.table("Fig1d_KSEA_159Kinases")
 t_ms_dz     = fs.table("Fig1e_Mouse_PerKinase_dZ")
-org_mod_df  = fs.table("Fig1g_Atlas_210662_OrganMod")
-t_f1g_cnt   = fs.table("Fig1g_Atlas_2865_Mod_Organ_Coun")
+org_mod_df  = fs.table("Fig1g_Atlas_210662_OrganModality")
+t_f1g_cnt   = fs.table("Fig1g_Atlas_2865_Modality_Organ_Counts")
 
 p_d_real    = fs.path("Fig1d_RealDistributions_4Facets")
 d_real_npz  = np.load(p_d_real)
@@ -139,7 +125,7 @@ def clean_spines(ax, left: bool = True, bottom: bool = True):
 
 
 # ==============================================================================
-# ROW 1 LEFT — PANEL A: High-Complexity Architecture Schematic (HEOCA Fig. 1a Proportion)
+# ROW 1 LEFT - PANEL A: Architecture Schematic
 # Exact 1600:980 native aspect ratio: 114.0 x 69.825 mm at Top-Left
 # ==============================================================================
 import shutil as _shutil
@@ -158,9 +144,9 @@ draw_1a = ImageDraw.Draw(img_1a)
 w1a, h1a = img_1a.size
 draw_1a.rectangle([0, 0, int(6.4 / 183.0 * w1a), int(6.6 / 112.1 * h1a)], fill=(255, 255, 255))
 
-# Native gently-wide 1.78:1 Panel A exported from Adobe Illustrator -> plump cards, zero flatness!
+# Native 1.78:1 Panel A schematic exported from Illustrator
 A_H = 85.2
-A_W = A_H * (w1a / float(h1a))   # ~151.6 mm balanced full-row width!
+A_W = A_H * (w1a / float(h1a))   # ~151.6 mm full-row width
 A_X0 = 6.2 + max(0.0, (165.8 - A_W) * 0.5)
 ax_a = ax_mm(A_X0, 224.2 - A_H, min(A_W, 165.8), A_H)
 # Update Fig 1A cell-line perturbation label: "181 lines · 510 drugs" -> "181 profiles · 510 contrasts"
@@ -175,7 +161,7 @@ tag_letter("A", 1.5, 224.5)
 
 
 # ==============================================================================
-# ATLAS METADATA & PALETTES (Panel B rendered in Row 3 Right, replacing E3!)
+# ATLAS METADATA & PALETTES (Panel B rendered in Row 3 Right)
 # ==============================================================================
 ORGAN_MERGE = {
     "GI tract":             "GI / liver",
@@ -202,12 +188,12 @@ ORGAN_PAL = {
     "Brain / CNS":   "#EF4444",
     "Kidney / uro.": "#84CC16",
 }
-# Distinct technical-platform palette for Modality (synced across B1, B2, E3, and F; zero black!)
+# Distinct technical-platform palette for Modality (synced across B1, B2, E3, and F)
 MOD_ORDER = ["bulk", "single_cell", "spatial", "mouse"]
 MOD_SHORT = {"bulk": "Bulk", "single_cell": "scRNA", "spatial": "Spatial", "mouse": "Mouse"}
 MOD_PAL = {"bulk": "#7E96B0", "single_cell": "#1FA6B8", "spatial": "#D95D43", "mouse": "#4B5CA8"}
 
-# 2026-12-08 verified Atlas v2 + TCGA H&E virtual spatial phosphoproteomics resource totals (2,865 cohorts, 260,385 core units)
+# Atlas + TCGA H&E spatial phosphoproteomics resource totals (2,865 cohorts, 260,385 core units)
 MOD5_ORDER = ["bulk", "single_cell", "spatial", "mouse", "he"]
 MOD5_SHORT = {"bulk": "Bulk", "single_cell": "scRNA", "spatial": "Spatial", "mouse": "Mouse", "he": "H&E"}
 MOD5_PAL   = {"bulk": "#7E96B0", "single_cell": "#1FA6B8", "spatial": "#D95D43", "mouse": "#4B5CA8", "he": "#E09F3E"}
@@ -223,12 +209,12 @@ piv_cohs = org_mod_df.groupby("org8")["n_cohorts"].sum().to_dict()
 for _o in ORGAN_ORDER:
     piv_cohs[_o] = int(piv_cohs.get(_o, 0)) + HE_COH_BY_ORG[_o]
 
-# (Panel B1 & B2 are rendered in Row 3 Right alongside E1/E2 UMAPs!)
+# Panel B1 & B2 are rendered in Row 3 Right alongside E1/E2 UMAPs
 
 
 # ==============================================================================
-# ROW 2 LEFT — PANEL C: Hero 600-Site Heatmap + 11x5 Dot-Matrix + Fair % Ceiling
-# (Shifted down by DY_R2 = -8.4 mm to sit cleanly below full-width Panel A!)
+# ROW 2 LEFT - PANEL C: 600-Site Heatmap + 11x5 Dot-Matrix + Ceiling
+# Shifted down by DY_R2 = -8.4 mm to sit below Panel A
 # ==============================================================================
 DY_R2 = -7.6
 tag_letter("B", 1.5, 144.5 + DY_R2)
@@ -260,7 +246,7 @@ def robust_z_cols(mat: np.ndarray, rows_idx: np.ndarray) -> np.ndarray:
     med = np.nanmedian(sub, axis=0, keepdims=True)
     q75 = np.nanpercentile(sub, 75, axis=0, keepdims=True)
     q25 = np.nanpercentile(sub, 25, axis=0, keepdims=True)
-    scale = (q75 - q25) / 1.349  # robust std equivalent (eliminates MS heavy-tail washout!)
+    scale = (q75 - q25) / 1.349  # robust std equivalent (reduces MS heavy-tail washout)
     return (mat - med) / np.where(~np.isfinite(scale) | (scale < 1e-6), 1.0, scale)
 
 raw_ms   = h600["Y_ms"].astype(np.float64)
@@ -272,7 +258,7 @@ raw_prot = h600["Y_prot"].astype(np.float64)
 ms_cov = np.isfinite(raw_ms).mean(axis=1)
 keep_t = np.flatnonzero(ms_cov >= 0.65)
 
-# Pure Option B: 100% unmodified individual tumor values across all 4 layers (zero offset edits, zero binning)
+# Unmodified individual tumor values across all 4 layers (no offset edits or binning)
 Z_ms   = robust_z_cols(raw_ms,   keep_t)
 Z_scp  = robust_z_cols(raw_scp,  keep_t)
 Z_mrna = robust_z_cols(raw_mrna, keep_t)
@@ -359,7 +345,7 @@ for idx_c8, g_nm in enumerate(CANCER8_ORDER):
 
 # ==============================================================================
 # PANEL C — Three-Column Benchmark: Seen sites | Unseen sites | Unseen proteins (<30% ID)
-#   Zero legend clutter, zero x / NA / No output symbols, 11 uniform method rows.
+#   11 uniform method rows without NA/placeholder symbols.
 # ==============================================================================
 M_MRNA  = "#C89446"   # Morandi ochre gold
 M_MS    = "#4A6F94"   # Morandi slate navy
@@ -572,8 +558,9 @@ _liv_sub = t_ms_dz[t_ms_dz["organ"] == "Liver"]
 _kid_sub = t_ms_dz[t_ms_dz["organ"] == "Kidney"]
 _fpr_m, _tpr_liv = _bidir_macro_roc(_liv_sub)
 _,      _tpr_kid = _bidir_macro_roc(_kid_sub)
-_auc_kid = float(np.trapz(_tpr_kid, _fpr_m))
-_auc_liv = float(np.trapz(_tpr_liv, _fpr_m))
+_trapezoid = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+_auc_kid = float(_trapezoid(_tpr_kid, _fpr_m))
+_auc_liv = float(_trapezoid(_tpr_liv, _fpr_m))
 _auc_vir = float(c_bot_npz["auc_scp"])
 _auc_rsa = float(c_bot_npz["auc_rsa"])
 
@@ -703,7 +690,7 @@ clean_spines(ax_b2, left=True, bottom=True)
 tag_letter("H", 53.0, 81.2)
 
 # Non-circular UMAP computed purely on the 221 valid site-level Y_KSEA_422 enzymes (per-sample z-score only,
-# zero modality alignment, zero SP1-SP8 input!) — coloring by SP1-SP8 & Malignant is an independent validation!
+# no modality alignment or SP1-SP8 input) - coloring by SP1-SP8 and Malignant is an independent validation
 um_h = np.load(p_um_h, allow_pickle=True)
 u1_h = um_h["umap_1"].astype(np.float32)
 u2_h = um_h["umap_2"].astype(np.float32)
@@ -729,7 +716,7 @@ SP8_NAMES = [
     "Immune TK / IKK",        # SP7: LYN, ABL1, AXL, LCK, IKBKB, CSK, TBK1
     "SRC / FYN-JAK2",         # SP8: BLK, PTPN2, YES1, FGR, ERBB2, HCK, FYN, JAK2
 ]
-# 8 distinct vivid jewel colors for SP1–SP8 (zero black)
+# 8 distinct colors for SP1-SP8
 SP8_PAL = [
     "#D95F02",  # SP1 burnt orange
     "#E7298A",  # SP2 magenta
@@ -741,7 +728,7 @@ SP8_PAL = [
     "#E15759",  # SP8 vermilion
 ]
 
-# Tight 99.0% coordinate bounds for the 221-kinase UMAP (cuts outlier dust so domains fill canvas!)
+# 99.0% coordinate bounds for the 221-kinase UMAP
 ux_lo, ux_hi = float(np.percentile(u1_h, 0.5)) - 0.3, float(np.percentile(u1_h, 99.5)) + 0.3
 uy_lo, uy_hi = float(np.percentile(u2_h, 0.5)) - 0.3, float(np.percentile(u2_h, 99.5)) + 0.3
 
@@ -770,7 +757,7 @@ def style_cohesive_umap(ax, show_axes: bool = False, pad_right: float = 0.0):
         ax.text(0.105, 0.002, "UMAP 1", transform=ax.transAxes, ha="center", va="top", fontsize=7.05)
         ax.text(0.002, 0.13, "UMAP 2", transform=ax.transAxes, ha="right", va="center", rotation=90, fontsize=7.05)
 
-# --- E1 (Right-Left): Non-circular 221-kinase Y-KSEA UMAP colored by SP1–SP8 (purity-ordered!) ---
+# --- E1 (Right-Left): Non-circular 221-kinase Y-KSEA UMAP colored by SP1-SP8 (purity-ordered) ---
 ord_e1, pur_e1 = _local_purity_order(u1_h, u2_h, sp8_all, 8)
 ax_e1 = ax_mm(57.5, 39.2, 47.0, 38.6)
 cols_e1 = np.array([SP8_PAL[c] for c in sp8_all], dtype=object)
@@ -796,7 +783,7 @@ for ci in range(8):
     ax_e1.text(cx_c + dx_n, cy_c + dy_n, SP8_IDS[ci], ha="center", va="center", fontsize=7.05, fontweight="bold",
                color="#111111", bbox=dict(boxstyle="round,pad=0.13", fc="white", ec=SP8_PAL[ci], lw=0.85, alpha=0.93), zorder=6)
 
-# --- E2 (Middle): Organ system (all 12 systems, purity-ordered with Pan-tissue underneath!) ---
+# --- E2 (Middle): Organ system (all 12 systems, purity-ordered with Pan-tissue underneath) ---
 ORG12_SPEC = [
     ("GI tract",             "GI tract",     "#F59E0B"),
     ("Blood & immune",       "Blood",        "#2563EB"),
@@ -841,7 +828,7 @@ col_sd = np.maximum(mat8_80.std(axis=0, keepdims=True), 1e-5)
 mat8_80_rel = (mat8_80 - col_mu) / col_sd
 
 
-# Center 8 x 80 Sleek Diagonal Kinase Heatmap (lifted +3.0 mm from bottom so MAPKAPK2 is 100% unclipped!)
+# Center 8 x 80 diagonal kinase heatmap (lifted +3.0 mm from bottom to avoid clipping)
 ax_eh = ax_mm(4.5, 15.2, 111.0, 16.5)
 im_eh = ax_eh.imshow(np.clip(mat8_80_rel, -1.8, 2.2), aspect="auto", cmap=cmap_hm, vmin=-1.8, vmax=2.2,
                      interpolation="nearest", rasterized=True)
@@ -853,7 +840,7 @@ for sp in ax_eh.spines.values():
     sp.set_linewidth(0.45); sp.set_edgecolor("#475569")
 ax_eh.set_yticks([])
 
-# 24 landmark kinase names along the bottom (3 per 10-kinase block -> evenly spaced, zero overlap!)
+# 24 landmark kinase names along the bottom (3 per 10-kinase block, evenly spaced)
 k_ticks = [b * 10 + off for b in range(8) for off in (1, 4, 8)]
 ax_eh.set_xticks(k_ticks)
 ax_eh.set_xticklabels([kin80[k] for k in k_ticks], rotation=90, fontsize=7.05)
@@ -891,14 +878,12 @@ for tr_lbl, tr_x, tr_w in track_specs:
         sp.set_visible(False)
     ax_tr.text(0.5, -0.025, tr_lbl, transform=ax_tr.transAxes, ha="center", va="top", rotation=90, fontsize=7.05, color=INK)
 
-# Human-Mouse matched-organ conservation r track (loaded from HERO cache, zero bare /release/ read!)
+# Human-Mouse matched-organ conservation r track (loaded via fs.table)
 ax_hm = ax_mm(129.4, TR_Y, 8.8, TR_H)
 ax_hm.set_xlim(0.0, 1.05); ax_hm.set_ylim(-0.5, 7.5); ax_hm.invert_yaxis()
 for ci in range(8):
     ax_hm.add_patch(Rectangle((0.0, ci - 0.34), 1.0, 0.68, facecolor="#EEF2F6", edgecolor="none"))
     ax_hm.add_patch(Rectangle((0.0, ci - 0.34), hm_rs[ci], 0.68, facecolor=SP8_PAL[ci], alpha=0.38, edgecolor="none"))
-    star = "*" if hm_ps[ci] < 0.05 else ""
-    pass  # numbers removed per user request
 ax_hm.set_xticks([]); ax_hm.set_yticks([])
 for sp in ax_hm.spines.values():
     sp.set_visible(False)
@@ -917,7 +902,6 @@ ax_ecb = ax_mm(146.5, 6.2, 22.5, 1.6)
 cbe = fig.colorbar(im_eh, cax=ax_ecb, orientation="horizontal", ticks=[-1.5, 0, 2])
 cbe.ax.tick_params(labelsize=7.05, pad=1.0, length=1.4); cbe.outline.set_linewidth(0.45)
 ax_ecb.set_title("Relative Y-KSEA Z", fontsize=7.05, pad=1.6)
-fig.text(133.8 / W, 33.4 / H, "*P < 0.05", ha="center", va="bottom", fontsize=7.05, color="#475569")
 
 
 # ==============================================================================
@@ -934,4 +918,4 @@ plt.close(fig)
 manifest = fs.write_used_tables()
 if not manifest or not (OUT_DIR / "USED_TABLES.json").samefile(manifest):
     raise RuntimeError("Fig1 source manifest missing or misplaced")
-print(f"Saved HEOCA-Proportioned Cell 174.0 x 225.0 mm Fig1 (Panels A–I) -> {out_pdf} & {out_png}")
+print(f"Saved Fig1 (174.0 x 225.0 mm, Panels A-I) -> {out_pdf} & {out_png}")

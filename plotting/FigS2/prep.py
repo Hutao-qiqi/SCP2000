@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
-"""FigS2 data prep (tables only, zero drawing imports).
+"""Prepare Supplementary Figure 2 data tables for proteome-wide phosphosite prediction and generalization benchmarks.
 
-Builds Panel A benchmark table + Plan B upgraded Row 2 (B1/B2 Normal tissue & 127 healthy-donor
-normal cell types; C1/C2 Human BLAST homology & human-mouse 2,566 orthologous sites +-5 aa flanking
-conservation ladder; D1/D2a/D2b 5 exogenous viral families, 246 mouse in vivo tri-omics kinases MS,
-and 58/58 Collaborative Cross inbred mouse strains) + locked Rows E-I.
+Builds method comparison tables across CPTAC and DREAM cohorts, normal-tissue and healthy-donor stability metrics, sequence homology and human-mouse flanking conservation ladders, exogenous viral substrate tests, Collaborative Cross correlations, cohort-level masking curves, and sentinel recovery panels. These outputs quantify out-of-distribution accuracy and robustness.
 """
 from __future__ import annotations
 
 import json
 import math
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -22,7 +18,7 @@ from scipy.stats import spearmanr, wilcoxon
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 DATA_DIR = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -95,12 +91,12 @@ RNA_ONLY_MIDS = {
     "DeepGxP", "scTranslator", "scButterfly_B", "scPair", "sciPENN", "SCP2000_v2",
 }
 
-main = fs.table("FigS2_CPTAC_DREAM_Main")
-s0s1 = fs.table("FigS2_VAL793_S0_S1")
-knn = fs.table("FigS2_kNN_Baseline_598")
-dr1 = fs.table("FigS2_DREAM_BRCA_OV")
-unit = fs.table("FigS2_DREAM_Violin_PerUnit")
-s3_val = fs.table("FigS2a_VAL793_12Methods_3Seed_M").set_index("model")
+main = fs.table("FigS8a_CPTAC_DREAM_Main")
+s0s1 = fs.table("FigS8a_VAL793_S0_S1")
+knn = fs.table("FigS10d_kNN_Baseline_598")
+dr1 = fs.table("FigS8a_DREAM_Table1_BRCA_OV")
+unit = fs.table("FigS8a_DREAM_Violin_PerUnit")
+s3_val = fs.table("FigS2a_VAL793_12Methods_3Seed_MeanSD").set_index("model")
 
 S3_MAP = {
     "Parent_Gene_mRNA": "Parent_mRNA",
@@ -204,7 +200,7 @@ for ri, part in enumerate((facets[:3], facets[3:])):
                 star=br["label"] if (br and mid == OWN) else None,
             ))
 
-k133 = fs.table("FigS2_Full133k_Corr_1SD")
+k133 = fs.table("FigS10_Full133k_Corr_1SD")
 k133 = k133[k133.scope == "Full133k_All_Evaluable_n10_PearsonR"].set_index("method_id")
 cat = [
     dict(facet="Full catalogue\n(133,113 sites)", facet_row=1, method=mid, label=lab, value=float(k133.loc[mid, "median_value"]))
@@ -260,7 +256,7 @@ print("wrote A_auroc_cov.tsv", len(ac_rows))
 
 
 # ==============================================================================
-# Row 2 (Plan B Upgrade):
+# Row 2:
 #   B1: 204 held-out 3-organ normal adjacent tissues (NAT)
 #   B2: 127 normal cell types cross-donor stability across 185 + 107 healthy donors (rho=0.719 vs 0.517, P=1.4e-22)
 #   C1: Human unseen-site & unseen-protein BLAST sequence homology
@@ -272,22 +268,22 @@ print("wrote A_auroc_cov.tsv", len(ac_rows))
 meta: dict[str, dict] = {}
 
 # ---- B1: 204 held-out 3-organ NATs ----
-nat = fs.table("FigS2b_3Organs_NAT_Holdout")
+nat = fs.table("FigS10b_3Organs_NAT_Audit")
 b1_recs = []
 for i, ttl in enumerate(["All", "Disj.", "Test"]):
     r = nat.iloc[i]
     for mid, lab, col, key in [
         ("mrna_all", "mRNA", MRNA_C, "per_site_all_median_r_mrna"),
         ("scp_donor", "Pat.", TEAL_C, "per_donor_all_median_r_scp2000"),
-        ("scp_all", "Site", OWNC, "per_site_all_median_r_scp2000"),
+        ("scp2000", "Site", OWNC, "per_site_all_median_r_scp2000"),
     ]:
         if pd.notna(r[key]):
             b1_recs.append(dict(facet=ttl, method=mid, label=lab, color=col, value=float(r[key])))
 put("B1_nat.tsv", b1_recs)
 
 # ---- B2: Healthy-donor 127 normal cell types cross-donor stability (185 + 107 donors) ----
-t_donor_sum = fs.table("FigS12_InterDonor_185_107")
-t_donor_ct = fs.table("FigS13_Donor_PerCellType")
+t_donor_sum = fs.table("FigS15ij_InterDonor_185_107")
+t_donor_ct = fs.table("FigS5d_Donor_PerCellType")
 _rho_185_scp = float(t_donor_sum.loc[t_donor_sum["n_total_healthy_donors_in_atlas"] == 185, "SameCellType_CrossDonor_PredPhospho_Median_rho"].iloc[0])
 _rho_185_rna = float(t_donor_sum.loc[t_donor_sum["n_total_healthy_donors_in_atlas"] == 185, "SameCellType_CrossDonor_Sparse_mRNA_Median_rho"].iloc[0])
 _, pv_127 = wilcoxon(
@@ -306,7 +302,7 @@ meta["data/B2_donor_127ct.tsv"] = {
 }
 
 # ---- C1: Human unseen-site BLAST homology bins ----
-hom = fs.table("FigS2_Unseen_Homology").set_index("stratum")
+hom = fs.table("FigS10c_Unseen_Homology").set_index("stratum")
 c1_recs = []
 for key, ttl in [
     ("Unseen_Sites & Homology > 50%", ">50%"),
@@ -353,8 +349,8 @@ for grp_lbl, csub, col_k, c_hex, mk, ls, fl in [
 put("C2_flanking_ladder.tsv", c2_recs)
 
 # ---- D1: Exogenous viral substrates across 5 viral families (280 sites) ----
-exs = fs.table("FigS2_Exogenous7_5Fam_Summary").set_index("method_id")
-exf = fs.table("FigS2_Exogenous7_5Fam_ByFamily")
+exs = fs.table("FigS8_Exogenous7_5Fam_Summary").set_index("method_id")
+exf = fs.table("FigS8_Exogenous7_5Fam_ByFamily")
 exf = exf[exf.level == "Virus_Family_HostKinase"].set_index("group_name")
 S_v = exs.loc["SCP2000_091c6ea2_StericGate040_Zprot_FixedHost"]
 P_v = exs.loc["SCP2000_091c6ea2_PureCatalytic_Zprot"]
@@ -432,7 +428,7 @@ COH = {
     "APOLLO_LUAD": "APOLLO-LU", "CHCC_HBV_Gao2019": "CHCC-HBV", "TU_SCLC": "TU-SCLC",
     "APOLLO_BRCA_2025": "APOLLO-BR", "Pediatric_Brain_Pilot": "Ped.Brain",
 }
-c36 = fs.table("FigS2d_PerCoh_36Studies_Unified").set_index("cohort_id")
+c36 = fs.table("FigS2d_PerCohort_36Studies_Unified").set_index("cohort_id")
 pdc = sorted(c36[c36.cohort_group == "CPTAC_PDC_18"].index.tolist(), key=lambda c: -float(c36.loc[c, "SCP2000_3seed_mean"]))
 ext = sorted(c36[c36.cohort_group == "External_DonorDisjoint_13"].index.tolist(), key=lambda c: -float(c36.loc[c, "SCP2000_3seed_mean"]))
 ws5 = sorted(c36[c36.cohort_group == "WholeStudy_ZeroOverlap_5"].index.tolist(), key=lambda c: -float(c36.loc[c, "SCP2000_r_all_genes"]))
@@ -463,7 +459,7 @@ for c in ws5:
     lo, hi = (mu - sd, mu + sd) if np.isfinite(sd) else (np.nan, np.nan)
     ws_recs.append(dict(facet="Whole-study (5)", facet_row=0, method=f"{c}", label=nm(c), color=APRI_C, hatch="", value=mu, q25=lo, q75=hi))
 
-ext533 = fs.table("FigS2e_Ext533_ZeroShot")
+ext533 = fs.table("FigS2e_PostFreeze_Ext533_Zeroshot")
 ext_prim = ext533[~ext533["is_organoid"].astype(str).str.lower().isin(["true", "1"])].sort_values("SCP2000_3seed_mean", ascending=False)
 for _, r in ext_prim.iterrows():
     mu = float(r["SCP2000_3seed_mean"])
@@ -479,8 +475,8 @@ for _, r in ext_pdo.iterrows():
     ws_recs.append(dict(facet="PDO (65)", facet_row=0, method=str(r["cohort_id"]), label=str(r["short_label"]), color="#B0BEC5", hatch="///", value=mu, q25=lo, q75=hi))
 put("D_wholestudy.tsv", ws_recs)
 
-ppca = fs.table("FigS2_ExpA_RandomGene_PPCA")
-zero = fs.table("FigS2_ExpA_NaiveZeroFill")
+ppca = fs.table("FigS22a_ExpA_RandomGene_PPCA")
+zero = fs.table("FigS22a_ExpA_NaiveZeroFill")
 rates = [0, 20, 50, 70, 80, 90, 95]
 recs_m = []
 for lab, src_t, meth, col, mk, ls in [
@@ -495,7 +491,7 @@ for lab, src_t, meth, col, mk, ls in [
         recs_m.append(dict(group=lab, x=r, mean=float(sub.loc[r, "global_793_official_cal_site_r"]), color=col, marker=mk, ls=ls))
 put("E_masking.tsv", recs_m)
 
-pw = fs.table("FigS2_ExpC_7Pathways").sort_values("pathway_100pct_masked_v2_within_study_site_r", ascending=False)
+pw = fs.table("FigS22c_ExpC_7Pathways").sort_values("pathway_100pct_masked_v2_within_study_site_r", ascending=False)
 PWS = {
     "MAPK_ERK_Cascade": "MAPK", "PI3K_AKT_mTOR_Pathway": "PI3K", "CellCycle_CDK_Mitotic_Checkpoints": "CDK",
     "DNA_Damage_Response_ATM_ATR_CHK": "DDR", "JAK_STAT_Cytokine_Immune": "JAK", "RTK_Growth_Factor_Receptors": "RTK",
@@ -513,7 +509,7 @@ for _, r in pw.iterrows():
     ]
 put("E_pathways.tsv", recs_pw)
 
-sen = fs.table("FigS2_ExpD3_SentinelCurve")
+sen = fs.table("FigS22h_ExpD3_SentinelCurve")
 sen = sen[sen.eval_scope == "Strict_Parent_Disjoint"]
 recs_s = []
 for lab, panel, mrate, col, mk, ls, filled in [
@@ -527,13 +523,13 @@ for lab, panel, mrate, col, mk, ls, filled in [
         recs_s.append(dict(group=lab, x=k, mean=float(s.loc[k, "global_793_site_r_median"]), color=col, marker=mk, ls=ls, filled=filled))
 put("F_sentinel.tsv", recs_s)
 
-d5 = fs.table("FigS2f_Duplicate_MS_Reference")
+d5 = fs.table("FigS8f_DREAM_Table5_Ceiling")
 recs_pr = []
 for mod, fac in [("Global_Proteome (DREAM_SC2_Prospective_BRCA)", "BRCA"), ("Global_Proteome (DREAM_SC2_Prospective_OV)", "OV")]:
     r = d5[d5.modality == mod].iloc[0]
     recs_pr += [
         dict(facet=fac, method="rna", label="mRNA", color=MRNA_C, value=float(r.single_gene_mRNA_r)),
-        dict(facet=fac, method="f0", label="SCP2000", color=OWNC, value=float(r.SCP2000_r)),
+        dict(facet=fac, method="scp2000", label="SCP2000", color=OWNC, value=float(r.SCP2000_r)),
     ]
 put("F_proteome.tsv", recs_pr)
 
@@ -541,6 +537,32 @@ ms_ceil = float(d5[d5.benchmark_stratum.astype(str).str.startswith("VAL_793_All_
 meta["data/F_sentinel.tsv"] = {
     "ref_lines": [{"y": round(ms_ceil, 4), "label": f"MS ceiling {ms_ceil:.2f}", "color": "#3E91A4"}],
 }
+
+_twinbars_png = OUT_DIR / "FigS2_A_twinbars.png"
+if not _twinbars_png.is_file():
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+
+        _a_plot = a_df.dropna(subset=["value"]).copy()
+        _fig_a = plt.figure(figsize=(171.0 / 25.4, 70.0 / 25.4), dpi=300, facecolor="white")
+        _ax_a = _fig_a.add_axes([0.0, 0.0, 1.0, 1.0])
+        bm.plot(
+            _a_plot,
+            ax=_ax_a,
+            own=OWN,
+            ylabel="Per-site median r",
+            ylim=[0.0, 0.62],
+            yticks=[0.0, 0.2, 0.4, 0.6],
+            show_values=False,
+            gap_row_mm=6.0,
+        )
+        _fig_a.savefig(_twinbars_png, dpi=300)
+        plt.close(_fig_a)
+        print(f"rendered fallback {_twinbars_png}")
+    except Exception as _exc:
+        print(f"[WARN] Optional schematic {_twinbars_png} absent ({_exc}); pass --skip-missing-images to compose.py.")
 
 (DATA_DIR / "PANEL_META.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 fs.write_used_tables(str(OUT_DIR))

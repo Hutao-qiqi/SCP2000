@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
-"""FigS13 data preparation (tables only, zero matplotlib imports).
+"""Prepare Supplementary Figure 13 data tables for promiscuity-adjusted toxicity and healthy cell-type stability.
 
-Reads all 6 active FigS13 SSOT tables via fs.table() (zero cross-supp reads),
-cleanly separates 4 core promiscuity-independent on-target organ toxicities from
-Hepatotoxicity (metabolic-boundary tier: null on unadjusted FDA labels, modest
-residual FAERS signal after target-count adjustment) and breadth-driven
-Myelosuppression/Hemorrhage across B2, C1, C2, D1, D2, and G.
+Separates promiscuity-independent on-target organ toxicities from hepatotoxicity and breadth-driven myelosuppression or hemorrhage using partial Spearman correlations, rank-residualized ROC curves, seven-by-seven specificity matrices, combination trial regressions, and healthy-donor waterfalls. These analyses verify that predicted toxicity specificity is not confounded by inhibitor promiscuity.
 """
 from __future__ import annotations
 
@@ -22,7 +18,7 @@ from scipy import stats
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 DATA_DIR = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -50,7 +46,7 @@ ORG7_META = [
 ]
 SHORT_TOX = {k: full for k, full, *_ in ORG7_META}
 
-# Load all 6 active FigS13 SSOT tables (dupS = 0)
+# Load FigS13 tables via fs.table()
 t_pcorr = fs.table("FigS5a_FAERS83_MaxTarget_PartialCorr")
 t_prom = fs.table("FigS5a_FAERS83_PerDrug_Promiscuity")
 t_hpa7 = fs.table("FigS5c_HPA_7x7_Matrix")
@@ -100,8 +96,8 @@ for _, rw in t_safe.iterrows():
     v_mean = float(rw["v2_INKA133k_mean_AUROC"])
     v_max = float(rw["v2_INKA133k_max_target_AUROC"])
     b1_rows.append({"facet": fac_s, "method": "mRNA", "label": "mRNA", "value": v_mrna, "color": COL_AMBER})
-    b1_rows.append({"facet": fac_s, "method": "SCP mean", "label": "SCP mean", "value": v_mean, "color": COL_COBALT})
-    b1_rows.append({"facet": fac_s, "method": "SCP max", "label": "SCP max", "value": v_max, "color": COL_SCP})
+    b1_rows.append({"facet": fac_s, "method": "SCP2000 (mean)", "label": "SCP2000 (mean)", "value": v_mean, "color": COL_COBALT})
+    b1_rows.append({"facet": fac_s, "method": "SCP2000 (max)", "label": "SCP2000 (max)", "value": v_max, "color": COL_SCP})
 pd.DataFrame(b1_rows).to_csv(DATA_DIR / "B1_safety_hierarchy.tsv", sep="\t", index=False)
 
 
@@ -112,7 +108,7 @@ def _roc_pts(y_true: np.ndarray, score: np.ndarray, name: str, col: str, ls: str
     n_n = max(int(np.sum(yt == 0)), 1)
     tps = np.concatenate([[0.0], np.cumsum(yt == 1, dtype=float) / n_p])
     fps = np.concatenate([[0.0], np.cumsum(yt == 0, dtype=float) / n_n])
-    auc_v = float(np.trapz(tps, fps))
+    auc_v = float(np.trapezoid(tps, fps) if hasattr(np, "trapezoid") else np.trapz(tps, fps))
     idx = np.unique(np.linspace(0, len(fps) - 1, min(len(fps), 80)).astype(int))
     lbl = f"{name} ({auc_v:.2f})"
     return [{"method": lbl, "fpr": float(fps[i]), "tpr": float(tps[i]), "color": col, "ls": ls} for i in idx]
@@ -217,7 +213,7 @@ for r_lin, r_tox, r_cell, _, r_ont in HPA7_ORDER:
         })
 pd.DataFrame(c2_rows).to_csv(DATA_DIR / "C2_hpa_7x7_full.tsv", sep="\t", index=False)
 meta["data/C2_hpa_7x7_full.tsv"] = {
-    "subtitle": f"HPA 7×7 (diag. {float(np.mean(diag_vals7)):.3f})",
+    "subtitle": "HPA 7×7",
 }
 
 # ==============================================================================

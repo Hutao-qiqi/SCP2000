@@ -1,10 +1,11 @@
-from pathlib import Path
-import numpy as np
-import pandas as pd
+"""Low-level millimeter geometry and typography helpers for fixed-size figure plates.
+
+Provides functions to position Matplotlib axes on a 174 by 225 mm canvas, adjust
+vertical extents, place figure-level text and panel tags, standardize spine and
+tick styling, and normalize rectangle bar widths. Supports exact, reproducible
+alignment of panels during multi-panel figure layout and assembly.
+"""
 from matplotlib.patches import Rectangle
-from matplotlib.lines import Line2D
-from matplotlib.ticker import FixedLocator
-from matplotlib.colors import LinearSegmentedColormap
 
 INK = "#1D304A"
 GREY = "#60748F"

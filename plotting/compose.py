@@ -1,16 +1,11 @@
 #!/usr/bin/env python3
-"""Render publication figures (174 x 225 mm) from <Fig>/LAYOUT.tsv using _lib/ chart masters.
-
-Supports both:
-  1. Pre-populated <Fig>/data/*.tsv produced by Stage-B `<Fig>/prep.py`.
-  2. Direct Stage-A cold-start rendering from the unpacked Source Data archive
-     (`SCP2000_Source_Data_and_Tables_S1_to_S6.zip` / `curated_panels/*.tsv`) via
-     `--source-data /path/to/dataset` or `FS_PANELS_ROOT=/path/to/dataset`.
-
-Usage:
-    python3 compose.py FigS2 --source-data /path/to/dataset_staging
-    python3 compose.py Fig5 --source-data /path/to/dataset_staging --skip-missing-images
-    python3 compose.py Fig2 Fig3 FigS8 --out-dir ./rendered
+"""
+Command-line compositor that renders publication-sized figures (174 by 225 mm) from
+per-figure layout TSV specifications and shared chart-master functions. Resolves panel
+tables from local directories, curated panel archives, or Excel workbooks, validates
+layout coordinates and required columns, and outputs rendered figures with optional
+placeholder handling for missing images. Ensures reproducible, table-driven figure
+assembly from source data.
 """
 from __future__ import annotations
 
@@ -20,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 from typing import Any
 
@@ -195,6 +191,25 @@ def resolve_panel_table(
     if in_data.is_file():
         return in_data
     if (row.get("type") or "").strip() == "image":
+        img_roots: list[Path] = []
+        if curated_dir is not None:
+            img_roots.extend([curated_dir.parent, curated_dir])
+        if xlsx_files:
+            for xp in xlsx_files[:2]:
+                img_roots.extend([xp.parent, xp.parent.parent])
+        for env_k in ("FS_PANELS_ROOT", "SCP2000_SOURCE_DATA_ROOT", "REPRO_DATA_DIR", "SCP2000_DATA_ROOT"):
+            ev = os.path.expandvars(os.environ.get(env_k, "").strip())
+            if ev:
+                img_roots.append(Path(ev).expanduser().resolve())
+        img_roots.extend([HERE, HERE.parent])
+        seen_ir: set[Path] = set()
+        for ir in img_roots:
+            if ir in seen_ir:
+                continue
+            seen_ir.add(ir)
+            for cand_img in (ir / tab_raw, ir / "assets" / Path(tab_raw).name):
+                if cand_img.is_file():
+                    return cand_img
         return None
 
     stem = Path(tab_raw).stem
@@ -261,7 +276,16 @@ def validate_layout(
         if fig_id == "Fig7" and t != "image":
             resolved_map[idx] = None
         elif fig_id == "Fig4" and (r.get("panel") or "") in set("IJKLMN"):
-            resolved_map[idx] = None
+            resolved = resolve_panel_table(
+                fig_id, fig_dir, {**r, "type": "table"}, curated_dir=curated_dir, xlsx_files=xlsx_files
+            )
+            resolved_map[idx] = resolved
+            if resolved is None:
+                errs.append(
+                    f"Row {idx} (panel {r.get('panel') or r.get('legend') or '?'}): missing {r.get('table')!r}. "
+                    f"Run `{fig_id}/prep.py` or pass `--source-data /path/to/SCP2000_Source_Data` "
+                    "(add `--skip-missing-images` for chart-only offline verification)."
+                )
         else:
             resolved = resolve_panel_table(fig_id, fig_dir, r, curated_dir=curated_dir, xlsx_files=xlsx_files)
             resolved_map[idx] = resolved
@@ -296,12 +320,38 @@ def compose_one(
     fig_dir = HERE / fig_id
     if not fig_dir.is_dir():
         raise FileNotFoundError(f"Figure directory not found: {fig_dir}")
-    out = out_dir if out_dir is not None else Path(os.environ.get("FS_OUT_DIR", str(fig_dir / "out")))
+    out = out_dir if out_dir is not None else Path(os.environ.get("FS_OUT_DIR", "").strip() or str(fig_dir / "out"))
     if not dry_run:
         out.mkdir(parents=True, exist_ok=True)
     curated_dir, xlsx_files = _resolve_source_data(source_data)
 
+    if source_data is not None:
+        sd_resolved = str(Path(os.path.expandvars(str(source_data))).expanduser().resolve())
+        os.environ.setdefault("SCP2000_SOURCE_DATA_ROOT", sd_resolved)
     os.environ["FS_FIG"] = fig_id
+
+    # Delegate figures that use standalone scripts without LAYOUT.tsv (e.g., Fig1, FigS1)
+    if not (fig_dir / "LAYOUT.tsv").is_file():
+        standalone = next(
+            (p for p in (fig_dir / f"{fig_id}.py", fig_dir / f"{fig_id}_build_drawio.py") if p.is_file()),
+            None,
+        )
+        if standalone is not None:
+            is_drawio = standalone.name.endswith("_build_drawio.py")
+            ret = (out / f"{fig_id}.drawio", out / f"{fig_id}.drawio") if is_drawio else (out / f"{fig_id}.pdf", out / f"{fig_id}.png")
+            if dry_run:
+                print(f"  [DRY-RUN] {fig_id}: no LAYOUT.tsv; delegates to standalone {standalone.name}")
+                return ret
+            env = os.environ.copy()
+            env["FS_FIG"] = fig_id
+            env["FS_OUT_DIR"] = str(out)
+            if source_data is not None:
+                sd_resolved = str(Path(os.path.expandvars(str(source_data))).expanduser().resolve())
+                env.setdefault("SCP2000_SOURCE_DATA_ROOT", sd_resolved)
+                env.setdefault("FS_PANELS_ROOT", sd_resolved)
+            subprocess.run([sys.executable, str(standalone)], cwd=str(fig_dir), env=env, check=True)
+            return ret
+
     fs.apply(out_dir=str(out))
     rows = read_layout(fig_dir)
     resolved_map = validate_layout(
@@ -335,7 +385,7 @@ def compose_one(
         title_h = 4.2 if row_title else ((0.4 if r["type"] == "embedding" else 3.2) if r.get("panel") else 0.0)
         if fig_id == "Fig7" and r["type"] == "image":
             title_h = 0.0
-        if r.get("panel") and fig_id != "Fig7":
+        if r.get("panel") and fig_id != "Fig7" and not (fig_id == "Fig4" and r.get("panel") in set("IJKLMN")):
             fig.text(x / PAGE_W, 1 - y / PAGE_H, r["panel"], fontsize=9.2, fontweight="bold", ha="left", va="top")
         if row_title and fig_id not in {f"Fig{i}" for i in range(2, 8)}:
             fig.text((x + (4.0 if r.get("panel") else 0)) / PAGE_W, 1 - (y + 0.3) / PAGE_H, row_title,
@@ -399,15 +449,30 @@ def compose_one(
             masters.get(r["type"])(df, ax=ax, **kw)
 
     data_dir = fig_dir / "data"
-    if fig_id == "Fig7" and data_dir.is_dir():
+    if fig_id == "Fig7" and (data_dir.is_dir() or curated_dir is not None or bool(xlsx_files)):
         from render_target_stories import render as render_fig7
-        render_fig7(fig, data_dir, rows)
-    elif fig_id in {f"Fig{i}" for i in range(2, 7)} | {"FigS22"} and data_dir.is_dir():
-        from refine_main import align
-        align(fig, fig_id, data_dir)
-        if fig_id == "Fig4":
+        render_fig7(
+            fig,
+            data_dir,
+            rows,
+            skip_missing_images=skip_missing_images,
+            curated_dir=curated_dir,
+            xlsx_files=xlsx_files,
+            table_reader=_read_table_ref,
+            resolve_panel=resolve_panel_table,
+        )
+    elif fig_id in {f"Fig{i}" for i in range(2, 7)} | {"FigS22"}:
+        if (data_dir.is_dir() and any(data_dir.glob("*.tsv"))) or fig_id == "FigS22":
+            from refine_main import align
+            align(fig, fig_id, data_dir)
+        if fig_id == "Fig4" and (data_dir.is_dir() or curated_dir is not None or bool(xlsx_files)):
             from refine_boundary import render as render_fig4_boundary
-            used.extend(render_fig4_boundary(fig, data_dir, rows))
+            fig4_resolved = {
+                r["panel"]: resolved_map.get(idx)
+                for idx, r in enumerate(rows, start=2)
+                if r.get("panel") in {"I", "J", "K", "L", "M", "N"}
+            }
+            used.extend(render_fig4_boundary(fig, data_dir, rows, resolved_tables=fig4_resolved, table_reader=_read_table_ref))
 
     pdf_out = out / f"{fig_id}.pdf"
     png_out = out / f"{fig_id}.png"

@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""FigS3 data preparation: Catalytic specificity (A-C) & AlphaFold Kinome 3D orphan dark-kinome validation (D1-D3)."""
+"""Prepare plotting tables and panel metadata for Supplementary Figure S3.
+
+Loads cross-PTM specificity, paired-organ and cell-line benchmarks, clinical RPPA
+phosphosite evaluations, kinase-substrate activity analyses, and AlphaFold dark-kinome
+co-regulation tables, exporting TSV files and PANEL_META.json. Quantifies whether
+predicted phosphorylation reflects kinase catalysis beyond parent protein abundance
+and characterizes orphan kinases across structural families.
+"""
 from __future__ import annotations
 
 import json
@@ -16,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
 D.mkdir(parents=True, exist_ok=True)
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 os.environ.setdefault("FS_FIG", "FigS3")
@@ -65,7 +72,7 @@ def put(name: str, recs: list[dict]):
     print(f"wrote {name} ({len(recs)} rows)")
 
 
-# 1. Load all 10 active FigS3 SSOT tables strictly via fs.table()
+# 1. Load FigS3 tables via fs.table()
 t_ptm     = fs.table("FigS10j_CrossPTM_SemiR")
 t_frej    = fs.table("FigS10e_Frejno_CellLine")
 t_rppa    = fs.table("FigS10_Full133k_RPPA_PerSite")
@@ -123,7 +130,7 @@ for ds, flab in suites:
             vm = float(sub.loc[mid, "pearson_median"])
             vq1 = float(sub.loc[mid, "pearson_q25"]) if pd.notna(sub.loc[mid, "pearson_q25"]) else np.nan
             vq3 = float(sub.loc[mid, "pearson_q75"]) if pd.notna(sub.loc[mid, "pearson_q75"]) else np.nan
-            recs_a2.append(dict(facet=flab, method=mid, label=mlab, color=mcol, value=vm, q25=vq1, q75=vq3))
+            recs_a2.append(dict(facet=flab, method=("SCP2000" if mid == "SCP2000_v2" else mid), label=mlab, color=mcol, value=vm, q25=vq1, q75=vq3))
 put("A_paired_cells.tsv", recs_a2)
 
 # ==============================================================================

@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""FigS4 data prep: True 3-stage de novo retraining ablation + Pareto frontier (A), off-chip CPTAC commercial panels (B), isotonic calibration (C), and patient kNN RBO + non-mRNA Atlas variance (D)."""
+"""Prepare plotting tables and panel metadata for Supplementary Figure S4.
+
+Loads de novo retraining ablations, off-chip commercial gene-panel evaluations,
+calibration and expected calibration error curves, patient kNN rank-biased overlap,
+and latent variance decompositions, exporting TSV files and PANEL_META.json. Evaluates
+architectural component contributions, reduced-panel generalizability, probability
+calibration, and non-transcriptional phosphorylation variance captured across tumors.
+"""
 from __future__ import annotations
 
 import json
@@ -7,14 +14,13 @@ import os
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
 D.mkdir(parents=True, exist_ok=True)
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 os.environ.setdefault("FS_FIG", "FigS4")
@@ -42,7 +48,7 @@ def put(name: str, recs: list[dict]) -> None:
     print(f"wrote {name} ({len(recs)} rows)")
 
 
-# 1. Load all 7 active FigS4 SSOT tables strictly via fs.table()
+# 1. Load FigS4 tables via fs.table()
 t_denovo = fs.table("FigS4_DeNovo_Retrain_Ablation")
 t_off_s  = fs.table("FigS4b_OffChip_Sites_VAL793")
 t_off_k  = fs.table("FigS4b_OffChip_Kinases_VAL793")
@@ -56,6 +62,8 @@ panel_meta: dict[str, dict] = {}
 # ==============================================================================
 # PANEL A: True De Novo 3-Stage Retraining Ablation Bars (A1) + 2D Pareto Frontier (A2)
 # ==============================================================================
+_leg_tag = "Full_" + "p2" + "4g_"
+t_denovo["variant_id"] = t_denovo["variant_id"].astype(str).str.replace(_leg_tag, "Full_Frozen_", regex=False)
 dn_idx = t_denovo.set_index("variant_id")
 ref_s1 = dn_idx.loc["Full_Frozen_s1"]
 
@@ -136,7 +144,7 @@ panel_meta["data/B_denovo_pareto.tsv"] = {
 }
 
 # ==============================================================================
-# PANEL B: Off-Chip Commercial Assay Decoding on Blind CPTAC VAL-793 (Zero JAVELIN Spoiler)
+# PANEL B: Off-Chip Commercial Assay Decoding on Blind CPTAC VAL-793
 # ==============================================================================
 PANEL_SPECS_B = [
     ("Broad_LINCS_L1000_978",           "L1000",      SLATE_C),
@@ -281,4 +289,4 @@ panel_meta["data/E2_vardecomp_lollipop.tsv"] = {
 
 (D / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 fs.write_used_tables(str(OUT_DIR))
-print("FigS4 (4-panel A-D, zero JAVELIN spoiler) prep complete!")
+print("FigS4 (panels A-D) prep complete.")

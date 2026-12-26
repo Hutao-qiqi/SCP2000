@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""FigS15 data preparation (tables only, zero matplotlib imports)."""
+"""Prepare Supplementary Figure 15 data tables for renal trial stratification and dark-kinome druggability.
+
+Formats randomized trial interaction forests, a 60-site by 726-patient JAVELIN matrix, cross-validated cutpoint scans, compartment survival bubbles, I-SPY2 causal reallocation heatmaps, microdissected RPPA correlations, and dark-kinase clinical summaries. These analyses evaluate whether predicted signaling stratifies treatment benefit and uncovers actionable understudied kinases.
+"""
 from __future__ import annotations
 
 import json
@@ -14,7 +17,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR = HERE / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -100,7 +103,7 @@ for item_lbl, pref, n_p, ep in [
         ))
 pd.DataFrame(b_rows).to_csv(DATA_DIR / "B_rct_swap_forest.tsv", sep="\t", index=False)
 
-# Panel C: 60-phosphosite x 726-patient Panoramic Hero Onco-Atlas
+# Panel C: 60-phosphosite x 726-patient multi-module heatmap
 hero_sorted = t_hero.sort_values("patient_rank").reset_index(drop=True)
 site_cols = [c for c in hero_sorted.columns if ":" in c]
 mod_pal_c = {
@@ -146,7 +149,7 @@ for sc in site_cols:
         ))
 pd.DataFrame(c_hero_rows).to_csv(DATA_DIR / "C_javelin_60x726_onco.tsv", sep="\t", index=False)
 
-# Panel D: JAVELIN deconvolved tumor compartment vs bulk CV forest (prints exact 0.462 HR & P!)
+# Panel D: JAVELIN deconvolved tumor compartment vs bulk CV forest
 d_rows = []
 for slbl, scheme_s, desc_sub in [
     ("Tumor 5-fold CV",   "5-Fold Stratified Out-of-Fold CV",  "Deconvolved Tumor Compartment, Out-of-Fold Median"),
@@ -307,7 +310,7 @@ for coh_pref, item_lbl in [
     ))
 pd.DataFrame(i1_rows).to_csv(DATA_DIR / "I1_dark_druggable_lollipop.tsv", sep="\t", index=False)
 
-# I2: Lead FDA-druggable PureDark 3D kinases (CDK6, IRAK1, PRKCB) + multivariable dark orphan sites (exact source ci95_lo / ci95_hi!)
+# I2: Lead FDA-druggable PureDark 3D kinases (CDK6, IRAK1, PRKCB) and multivariable dark orphan sites
 i2_rows = []
 for coh_pref, item_nm, c_dot in [
     ("RCT1_JAVELIN_Renal101_Phase3", "JAV. CDK6 (3D)",  C_CRIMSON),
@@ -383,4 +386,4 @@ panel_meta = {
 (DATA_DIR / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
 fs.write_used_tables(str(OUT_DIR))
-print("FigS15 editorial redesign + dark-kinome clinical biomarkers prep complete: 9 SSOT tables processed.")
+print("FigS15 prep complete: 9 tables processed.")

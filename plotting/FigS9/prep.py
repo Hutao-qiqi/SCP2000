@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""FigS9 data preparation: multi-stratum wiring controls + blind VAL-793 active-MS scatter (A), 4 substrate libraries + 51-pathway paralog waterfall (B), CNV/dosage/dark-kinome/pharmacology/intra-HRD+ PARPi (C-I)."""
+"""Prepare plotting tables and panel metadata for Supplementary Figure S9.
+
+Loads multi-stratum wiring controls, blind active-site scatter data, substrate-library
+and paralog benchmarks, copy-number and tumor-suppressor dosage decompositions,
+dark-kinome cross-validation, DepMap, BeatAML, MEK-inhibitor, genomic-instability,
+and PARP-inhibitor sensitivity tables, exporting TSV files and PANEL_META.json. Evaluates
+genotype-to-signaling translation, pathway buffering, and therapeutic stratification across cancers.
+"""
 from __future__ import annotations
 
 import json
@@ -14,7 +21,7 @@ from scipy import stats
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR = HERE / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -97,7 +104,7 @@ def cohen_d_se(d_val: float, n0: int, n1: int) -> float:
 # ==============================================================================
 # PANEL A1 (7x7 multi-stratum controls; unmeasured = NaN -> '—') & A2 (Blind VAL-793 active-MS scatter)
 # ==============================================================================
-def _wv(split_s: str, strat_s: str, meth_s: str) -> float:
+def _wiring_pearson(split_s: str, strat_s: str, meth_s: str) -> float:
     m = (
         t_wire["cptac_split"].astype(str).str.contains(split_s, regex=False)
         & t_wire["evaluation_stratum"].astype(str).str.contains(strat_s, regex=False)
@@ -106,7 +113,7 @@ def _wv(split_s: str, strat_s: str, meth_s: str) -> float:
     return float(t_wire.loc[m, "pearson_r"].iloc[0])
 
 
-def _mtv(ds_s: str, meth_s: str) -> float:
+def _main_table_median(ds_s: str, meth_s: str) -> float:
     m = (
         t_main_tbl["dataset"].astype(str).str.contains(ds_s, regex=False)
         & t_main_tbl["method"].astype(str).str.contains(meth_s, regex=False)
@@ -114,7 +121,7 @@ def _mtv(ds_s: str, meth_s: str) -> float:
     return float(t_main_tbl.loc[m, "within_state_pearson_med"].iloc[0])
 
 
-def _sv(meth_s: str) -> float:
+def _silent_ms_pearson(meth_s: str) -> float:
     m = (
         t_sil_sum["evaluation_stratum"].astype(str).str.contains("Method_Agnostic_Within_CPTAC_mRNASilent_MS_Truth", regex=False)
         & t_sil_sum["method"].astype(str).str.contains(meth_s, regex=False)
@@ -124,67 +131,67 @@ def _sv(meth_s: str) -> float:
 
 a1_specs = [
     ("SCP2000", [
-        ("States", _mtv("TranscriptomicStates", "SCP2000 v2")),
-        ("Organs", _mtv("DonorLog2FC", "SCP2000 v2")),
-        ("All", _wv("NonFIT_1268", "All_Measured", "SCP2000 v2")),
-        ("Active", _wv("NonFIT_1268", "Active_Measured", "SCP2000 v2")),
-        ("Blind", _wv("VAL_793", "All_Measured", "SCP2000 v2")),
-        ("Hits", _wv("VAL_793", "Active_Measured", "SCP2000 v2")),
-        ("Silent", _sv("SCP2000_v2")),
+        ("States", _main_table_median("TranscriptomicStates", "SCP2000 v2")),
+        ("Organs", _main_table_median("DonorLog2FC", "SCP2000 v2")),
+        ("All", _wiring_pearson("NonFIT_1268", "All_Measured", "SCP2000 v2")),
+        ("Active", _wiring_pearson("NonFIT_1268", "Active_Measured", "SCP2000 v2")),
+        ("Blind", _wiring_pearson("VAL_793", "All_Measured", "SCP2000 v2")),
+        ("Hits", _wiring_pearson("VAL_793", "Active_Measured", "SCP2000 v2")),
+        ("Silent", _silent_ms_pearson("SCP2000_v2")),
     ]),
     ("MS prot", [
-        ("States", _mtv("TranscriptomicStates", "measured parent protein")),
-        ("Organs", _mtv("DonorLog2FC", "measured parent protein")),
-        ("All", _wv("NonFIT_1268", "All_Measured", "measured parent protein")),
-        ("Active", _wv("NonFIT_1268", "Active_Measured", "measured parent protein")),
-        ("Blind", _wv("VAL_793", "All_Measured", "measured parent protein")),
-        ("Hits", _wv("VAL_793", "Active_Measured", "measured parent protein")),
+        ("States", _main_table_median("TranscriptomicStates", "measured parent protein")),
+        ("Organs", _main_table_median("DonorLog2FC", "measured parent protein")),
+        ("All", _wiring_pearson("NonFIT_1268", "All_Measured", "measured parent protein")),
+        ("Active", _wiring_pearson("NonFIT_1268", "Active_Measured", "measured parent protein")),
+        ("Blind", _wiring_pearson("VAL_793", "All_Measured", "measured parent protein")),
+        ("Hits", _wiring_pearson("VAL_793", "Active_Measured", "measured parent protein")),
         ("Silent", np.nan),
     ]),
     ("Pred prot", [
-        ("States", _mtv("TranscriptomicStates", "RNA-predicted parent")),
-        ("Organs", _mtv("DonorLog2FC", "RNA-predicted parent")),
-        ("All", _wv("NonFIT_1268", "All_Measured", "RNA-predicted parent")),
-        ("Active", _wv("NonFIT_1268", "Active_Measured", "RNA-predicted parent")),
-        ("Blind", _wv("VAL_793", "All_Measured", "RNA-predicted parent")),
-        ("Hits", _wv("VAL_793", "Active_Measured", "RNA-predicted parent")),
+        ("States", _main_table_median("TranscriptomicStates", "RNA-predicted parent")),
+        ("Organs", _main_table_median("DonorLog2FC", "RNA-predicted parent")),
+        ("All", _wiring_pearson("NonFIT_1268", "All_Measured", "RNA-predicted parent")),
+        ("Active", _wiring_pearson("NonFIT_1268", "Active_Measured", "RNA-predicted parent")),
+        ("Blind", _wiring_pearson("VAL_793", "All_Measured", "RNA-predicted parent")),
+        ("Hits", _wiring_pearson("VAL_793", "Active_Measured", "RNA-predicted parent")),
         ("Silent", np.nan),
     ]),
     ("Sub mRNA", [
-        ("States", _mtv("TranscriptomicStates", "substrate-gene mRNA")),
-        ("Organs", _mtv("DonorLog2FC", "substrate-gene mRNA")),
-        ("All", _wv("NonFIT_1268", "All_Measured", "substrate-gene mRNA")),
-        ("Active", _wv("NonFIT_1268", "Active_Measured", "substrate-gene mRNA")),
-        ("Blind", _wv("VAL_793", "All_Measured", "substrate-gene mRNA")),
-        ("Hits", _wv("VAL_793", "Active_Measured", "substrate-gene mRNA")),
+        ("States", _main_table_median("TranscriptomicStates", "substrate-gene mRNA")),
+        ("Organs", _main_table_median("DonorLog2FC", "substrate-gene mRNA")),
+        ("All", _wiring_pearson("NonFIT_1268", "All_Measured", "substrate-gene mRNA")),
+        ("Active", _wiring_pearson("NonFIT_1268", "Active_Measured", "substrate-gene mRNA")),
+        ("Blind", _wiring_pearson("VAL_793", "All_Measured", "substrate-gene mRNA")),
+        ("Hits", _wiring_pearson("VAL_793", "Active_Measured", "substrate-gene mRNA")),
         ("Silent", np.nan),
     ]),
     ("Kinase RNA", [
         ("States", np.nan),
         ("Organs", np.nan),
-        ("All", _wv("NonFIT_1268", "All_Measured", "Kinase own mRNA")),
-        ("Active", _wv("NonFIT_1268", "Active_Measured", "Kinase own mRNA")),
-        ("Blind", _wv("VAL_793", "All_Measured", "Kinase own mRNA")),
-        ("Hits", _wv("VAL_793", "Active_Measured", "Kinase own mRNA")),
-        ("Silent", _sv("Kinase_Own_mRNA")),
+        ("All", _wiring_pearson("NonFIT_1268", "All_Measured", "Kinase own mRNA")),
+        ("Active", _wiring_pearson("NonFIT_1268", "Active_Measured", "Kinase own mRNA")),
+        ("Blind", _wiring_pearson("VAL_793", "All_Measured", "Kinase own mRNA")),
+        ("Hits", _wiring_pearson("VAL_793", "Active_Measured", "Kinase own mRNA")),
+        ("Silent", _silent_ms_pearson("Kinase_Own_mRNA")),
     ]),
     ("KEGG", [
         ("States", np.nan),
         ("Organs", np.nan),
-        ("All", _wv("NonFIT_1268", "All_Measured", "ssGSEA (KEGG")),
-        ("Active", _wv("NonFIT_1268", "Active_Measured", "ssGSEA (KEGG")),
-        ("Blind", _wv("VAL_793", "All_Measured", "ssGSEA (KEGG")),
-        ("Hits", _wv("VAL_793", "Active_Measured", "ssGSEA (KEGG")),
-        ("Silent", _sv("ssGSEA_KEGG")),
+        ("All", _wiring_pearson("NonFIT_1268", "All_Measured", "ssGSEA (KEGG")),
+        ("Active", _wiring_pearson("NonFIT_1268", "Active_Measured", "ssGSEA (KEGG")),
+        ("Blind", _wiring_pearson("VAL_793", "All_Measured", "ssGSEA (KEGG")),
+        ("Hits", _wiring_pearson("VAL_793", "Active_Measured", "ssGSEA (KEGG")),
+        ("Silent", _silent_ms_pearson("ssGSEA_KEGG")),
     ]),
     ("PROGENy", [
         ("States", np.nan),
         ("Organs", np.nan),
-        ("All", _wv("NonFIT_1268", "All_Measured", "PROGENy")),
-        ("Active", _wv("NonFIT_1268", "Active_Measured", "PROGENy")),
-        ("Blind", _wv("VAL_793", "All_Measured", "PROGENy")),
-        ("Hits", _wv("VAL_793", "Active_Measured", "PROGENy")),
-        ("Silent", _sv("PROGENy_14Pathways_MLM")),
+        ("All", _wiring_pearson("NonFIT_1268", "All_Measured", "PROGENy")),
+        ("Active", _wiring_pearson("NonFIT_1268", "Active_Measured", "PROGENy")),
+        ("Blind", _wiring_pearson("VAL_793", "All_Measured", "PROGENy")),
+        ("Hits", _wiring_pearson("VAL_793", "Active_Measured", "PROGENy")),
+        ("Silent", _silent_ms_pearson("PROGENy_14Pathways_MLM")),
     ]),
 ]
 a1_rows = []
@@ -193,7 +200,7 @@ for r_nm, cells in a1_specs:
         a1_rows.append(dict(row=r_nm, col=c_nm, value=v))
 pd.DataFrame(a1_rows).to_csv(DATA_DIR / "A1_wiring_controls_heatmap.tsv", sep="\t", index=False)
 
-# A2: Empirically MS-active blind pairs in VAL-793 (n=151, |d_MS| >= 0.40, P_MS < 0.05; zero misleading NS background bar!)
+# A2: Empirically MS-active blind pairs in VAL-793 (n=151, |d_MS| >= 0.40, P_MS < 0.05)
 b_src = t_blind.dropna(subset=["d_measured_ms", "d_scp2000"]).copy()
 b_act = b_src[(b_src["d_measured_ms"].abs() >= 0.40) & (b_src["p_measured_ms"] < 0.05)].copy()
 is_same_a2 = (b_act["d_measured_ms"] * b_act["d_scp2000"]) > 0
@@ -226,7 +233,7 @@ a2_out = pd.DataFrame({
     "ha": b_act["ha"],
 })
 a2_out.to_csv(DATA_DIR / "A2_blind793_active_scatter.tsv", sep="\t", index=False)
-r_793_act = _wv("VAL_793", "Active_Measured", "SCP2000 v2")
+r_793_act = _wiring_pearson("VAL_793", "Active_Measured", "SCP2000 v2")
 conc_793_pct = 100.0 * float(is_same_a2.mean())
 
 # ==============================================================================
@@ -287,7 +294,7 @@ c2_out.to_csv(DATA_DIR / "C2_mut_only_vs_cna_scatter.tsv", sep="\t", index=False
 r_c2, p_c2 = stats.pearsonr(c2_out["x"], c2_out["y"])
 
 # ==============================================================================
-# PANEL D1 (5-TSG TCGA & 100%-Measured-MS CPTAC +-1.96 SE 95% CI!) + D2 (Single-cohort KRAS co-mutations)
+# PANEL D1 (5-TSG TCGA & measured-MS CPTAC +-1.96 SE 95% CI) + D2 (Single-cohort KRAS co-mutations)
 # ==============================================================================
 tsg_order = ["RB1", "TSC1/2", "STK11", "PTEN", "NF1"]
 tsg_pal = {"RB1": C_CRIM, "TSC1/2": C_VIOL, "STK11": C_BLUE, "PTEN": C_AMB, "NF1": C_TEAL}
@@ -301,7 +308,7 @@ for tg in tsg_order:
     for tnum, xlbl in [(1, "1-hit"), (2, "2-hit")]:
         vals = sub_t.loc[sub_t["tier_num"] == tnum, "shift_sd"].dropna().to_numpy(float)
         mu = float(np.mean(vals))
-        se = float(np.std(vals, ddof=1) / math.sqrt(len(vals)))
+        se = float(np.std(vals, ddof=1) / math.sqrt(len(vals))) if len(vals) > 1 else 0.0
         d1_rows.append(dict(facet="TCGA (8,409)", group=tg, x=xlbl, y=mu,
                             lo=mu - 1.96 * se, hi=mu + 1.96 * se,
                             color=tsg_pal[tg], ls="-", facet_color="#D9E8FB"))
@@ -567,4 +574,4 @@ panel_meta = {
 (DATA_DIR / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
 fs.write_used_tables(str(OUT_DIR))
-print("FigS9 prep complete: all 21 active FigS9 SSOT tables processed with zero dummy reads.")
+print("FigS9 prep complete: 21 tables processed.")

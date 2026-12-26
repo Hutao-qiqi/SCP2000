@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fig3 data preparation: CIMA Science visual upgrade for D (Volcano + Bubble Matrix) & E (Alluvial + Quadrant Scatter), zero overlaps."""
+"""Prepares Figure 3 data tables and dynamic metadata from archived evaluation sources across driver-to-kinase matrices, matched TCGA primary tumors, sibling-kinase divergence benchmarks, KRAS dependency profiles, CTNNB1 structural and cis-variant cascades, dark-kinome synthetic lethality screens, BeatAML ex vivo drug potency, and I-SPY2 clinical PARP-inhibitor responses. This organizes evidence connecting transcriptional alterations to actionable kinase dependencies."""
 from __future__ import annotations
 
 import json
@@ -16,7 +16,7 @@ from sklearn.metrics import roc_auc_score, roc_curve
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR = HERE / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -90,7 +90,7 @@ def auroc_logit_ci(auc: float, n_pos: int, n_tot: int):
 
 
 # ==============================================================================
-# PANEL A1: Labeled 4-pathway mRNA-silent driver->kinase matrix (1-to-1 matched with A2!)
+# PANEL A1: Labeled 4-pathway mRNA-silent driver->kinase matrix (1-to-1 matched with A2)
 # ==============================================================================
 drivers_a = ["EGFR", "KRAS", "NRAS", "NF1", "BRAF", "PIK3CA", "PTEN", "STK11", "TP53"]
 driver_grp_map = {
@@ -359,7 +359,7 @@ pd.DataFrame(c3_rows).to_csv(DATA_DIR / "C3_ctnnb1_337_onco_heatmap.tsv", sep="\
 
 
 # ==============================================================================
-# PANEL D: CIMA Science Volcano (D1: 121-dark-kinome discovery) + Bubble Matrix (D2: 3-cohort & MS vs RNA)
+# PANEL D: Volcano (D1: 121-dark-kinome discovery) + Bubble Matrix (D2: 3-cohort & MS vs RNA)
 # ==============================================================================
 dk_scan = t_dk_joint[
     (t_dk_joint["is_dark_121"] == True)  # noqa: E712
@@ -393,7 +393,7 @@ for ct_v, drv_v, dk_v, lbl_v, tx_v, ty_v, ha_v in d1_callouts:
 
 dk_vol[["logfc", "neg_log10_p", "label", "tx", "ty", "ha"]].to_csv(DATA_DIR / "D1_dark_kinome_volcano.tsv", sep="\t", index=False)
 
-# D2: 10 3-cohort-concordant flagship pairs (<= 11 chars row names -> ZERO left clipping!)
+# D2: 10 3-cohort-concordant pairs (<= 11 char row names to prevent left clipping)
 d2_specs = [
     ("LUAD", "STK11", "SIK1", "STK11·SIK1", C_BLUE),
     ("LUAD", "STK11", "SIK2", "STK11·SIK2", C_BLUE),
@@ -441,7 +441,7 @@ pd.DataFrame(d2_rows).to_csv(DATA_DIR / "D2_tsg_dark_kinome_bubbles.tsv", sep="\
 
 
 # ==============================================================================
-# PANEL E: CIMA Science Bezier Alluvial (E1: TSG -> SL kinase modules) + Quadrant Scatter (E2: 1,208 CRISPR lines)
+# PANEL E: Bezier Alluvial (E1: TSG -> SL kinase modules) + Quadrant Scatter (E2: 1,208 CRISPR lines)
 # ==============================================================================
 uniq_crispr = []
 for (drv, dk), grp in t_dk_crispr.groupby(["driver_gene", "dark_kinase"]):
@@ -645,4 +645,4 @@ panel_meta = {
 (DATA_DIR / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
 fs.write_used_tables(str(OUT_DIR))
-print("Fig3 prep complete: all 19 active Fig3 SSOT tables processed with zero dummy reads.")
+print("Fig3 prep complete: 19 tables processed.")

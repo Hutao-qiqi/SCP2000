@@ -1,8 +1,11 @@
-"""Chart-type masters for compose.py (mm-accurate inside LAYOUT.tsv boxes, >=6.6 pt typography).
+"""Reusable millimeter-accurate Matplotlib renderers for composed figure panels.
 
-Each master matches its published reference panel in refs/by_type/ and lays out all sub-axes
-strictly inside the LAYOUT.tsv panel box so both the full page (FigN.pdf/png) and the side-by-side
-reference comparison sheet (FigN_vs_ref.png) render cleanly without clipping or text overlap.
+Implements plot_ridgeline, plot_lollipop, plot_heatmap_tile, plot_forest,
+plot_km, plot_scatter_regression, plot_heatmap_annotated, plot_bubble_matrix,
+plot_waterfall, plot_stacked_bar, and plot_embedding strictly within allocated
+layout boxes. Ensures readable typography, harmonized colormaps, and reproducible
+multi-panel geometry for displaying statistical estimates, survival curves, and
+benchmark distributions across publication plates.
 """
 from __future__ import annotations
 
@@ -10,7 +13,6 @@ import math
 import sys
 import numpy as np
 import pandas as pd
-import matplotlib
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, Normalize, to_rgb
 from matplotlib.lines import Line2D
@@ -18,7 +20,6 @@ from matplotlib.patches import Patch, Polygon, Rectangle
 from PIL import Image, ImageDraw
 from scipy import stats as sp_stats
 
-import fs_tokens as fs
 import cima
 
 INK = "#334155"
@@ -106,7 +107,7 @@ def _p_badge(ax, x, y, text, ha="right", va="top", plain=False):
 
 
 # ==============================================================================
-# 04_ridgeline 
+# Ridgeline density distributions
 # ==============================================================================
 def plot_ridgeline(
     df: pd.DataFrame,
@@ -125,7 +126,7 @@ def plot_ridgeline(
     plain_p=False,
     **_ignored,
 ):
-    """Master for ridgeline density distributions (ref: a90a4b4f9b4e Fig 7n).
+    """Plot ridgeline density distributions across rows and groups.
 
     Fixed columns: row, group, value; optional color, p_text.
     """
@@ -228,7 +229,7 @@ def plot_ridgeline(
 
 
 # ==============================================================================
-# 09_lollipop 
+# Ranked / paired horizontal lollipop
 # ==============================================================================
 def plot_lollipop(
     df: pd.DataFrame,
@@ -251,7 +252,7 @@ def plot_lollipop(
     show_stems=True,
     **_ignored,
 ):
-    """Master for ranked / paired horizontal lollipop plots .
+    """Plot ranked or paired horizontal lollipop charts.
 
     Fixed columns: item, value; optional base_value, color, base_color, badge_color, size.
     """
@@ -396,7 +397,7 @@ def plot_lollipop(
 
 
 # ==============================================================================
-# 19_heatmap_tile 
+# Annotated tile heatmap
 # ==============================================================================
 def plot_heatmap_tile(
     df: pd.DataFrame,
@@ -420,7 +421,7 @@ def plot_heatmap_tile(
     cbar_fmt="{:.2f}",
     **_ignored,
 ):
-    """Master for annotated matrix heatmaps with top organ strips & marginal bars (ref: 08f7416756d9 Fig 4e).
+    """Plot annotated matrix heatmaps with optional top strips and marginal bars.
 
     Fixed columns: row, col, value; optional facet, sig, col_color, col_bar, row_badge_color, row_bar.
     """
@@ -637,7 +638,7 @@ def plot_heatmap_tile(
 
 
 # ==============================================================================
-# 08_forest 
+# Multivariable Cox hazard-ratio forest plot
 # ==============================================================================
 def plot_forest(
     df: pd.DataFrame,
@@ -672,7 +673,7 @@ def plot_forest(
     bot_mm_override=None,
     **_ignored,
 ):
-    """Master for multivariable Cox hazard ratio forest plots (ref: 08f7416756d9 Fig 3a).
+    """Plot multivariable Cox hazard-ratio forest plots.
 
     Fixed columns: item, hr, lo, hi; optional endpoint, p_val, p_text, color, nev, gcol, pool.
     """
@@ -922,7 +923,7 @@ def plot_forest(
 
 
 # ==============================================================================
-# 22_km 
+# Kaplan-Meier survival curves
 # ==============================================================================
 def plot_km(
     df: pd.DataFrame,
@@ -942,11 +943,18 @@ def plot_km(
     plain_p=False,
     **_ignored,
 ):
-    """Master for Kaplan-Meier survival curves with aligned Number-at-risk table (ref: 08f7416756d9 Fig 3d).
+    """Plot Kaplan-Meier survival curves with aligned number-at-risk table.
 
     Fixed columns: group, time, surv; optional lo, hi, censor, color, n_risk, facet, facet_color, facet_stat, shade_gain, ls.
     """
     fig, W, H, (bx, btop, bw, bh) = _box_mm(ax, figsize)
+    if "facet" not in df.columns or not df["facet"].notna().any():
+        if {"trial", "stratum"}.issubset(df.columns):
+            df = df.copy()
+            df["facet"] = df["trial"].astype(str) + " - " + df["stratum"].astype(str)
+        elif {"ifng", "cf6"}.issubset(df.columns):
+            df = df.copy()
+            df["facet"] = df["ifng"].astype(str) + " / " + df["cf6"].astype(str)
     if "facet" in df.columns and df["facet"].notna().any():
         facets = list(dict.fromkeys(df["facet"]))
         groups = list(dict.fromkeys(df["group"]))
@@ -1028,17 +1036,25 @@ def plot_km(
                 col = str(sub["color"].dropna().iloc[0]) if ("color" in sub.columns and sub["color"].notna().any()) else ([COL_SCP, NEG_BLUE][gi % 2])
                 ls = str(sub["ls"].dropna().iloc[0]) if ("ls" in sub.columns and sub["ls"].notna().any()) else ("-" if gi == 0 else "--")
                 g_styles[g] = (col, ls)
-                ts = sub["time"].to_numpy(float)
-                sv = sub["surv"].to_numpy(float)
+                sub_line = sub[sub["is_cens"] == 0] if ("is_cens" in sub.columns and (sub["is_cens"] == 0).any()) else sub
+                ts = sub_line["time"].to_numpy(float)
+                sv = sub_line["surv"].to_numpy(float)
                 curves.append((ts, sv, col))
-                if "lo" in sub.columns and sub["lo"].notna().any() and "hi" in sub.columns and sub["hi"].notna().any():
-                    ax_f.fill_between(ts, sub["lo"].to_numpy(float), sub["hi"].to_numpy(float),
-                                      step="post", color=col, alpha=0.13, lw=0, zorder=1.6)
+                lo_col = "lo" if ("lo" in sub_line.columns and sub_line["lo"].notna().any()) else ("surv_ci_lo" if ("surv_ci_lo" in sub_line.columns and sub_line["surv_ci_lo"].notna().any()) else None)
+                hi_col = "hi" if ("hi" in sub_line.columns and sub_line["hi"].notna().any()) else ("surv_ci_hi" if ("surv_ci_hi" in sub_line.columns and sub_line["surv_ci_hi"].notna().any()) else None)
+                if lo_col and hi_col:
+                    ci_ok = sub_line[lo_col].notna() & sub_line[hi_col].notna()
+                    if ci_ok.any():
+                        ax_f.fill_between(sub_line.loc[ci_ok, "time"].to_numpy(float),
+                                          sub_line.loc[ci_ok, lo_col].to_numpy(float),
+                                          sub_line.loc[ci_ok, hi_col].to_numpy(float),
+                                          step="post", color=col, alpha=0.13, lw=0, zorder=1.6)
                 ax_f.step(ts, sv, where="post", color=col, lw=1.30 if gi == 0 else 1.05, ls=ls, zorder=3.5 + gi * 0.2)
-                if "censor" in sub.columns and sub["censor"].notna().any():
-                    cm_m = sub["censor"].astype(bool).to_numpy()
+                cens_col = "censor" if ("censor" in sub.columns and sub["censor"].notna().any()) else ("is_cens" if ("is_cens" in sub.columns and sub["is_cens"].notna().any()) else None)
+                if cens_col:
+                    cm_m = sub[cens_col].astype(bool).to_numpy()
                     if np.any(cm_m):
-                        ax_f.scatter(ts[cm_m], sv[cm_m], marker="|", s=10, color=col, linewidths=0.58, zorder=4.0)
+                        ax_f.scatter(sub["time"].to_numpy(float)[cm_m], sub["surv"].to_numpy(float)[cm_m], marker="|", s=10, color=col, linewidths=0.58, zorder=4.0)
             if len(curves) >= 2 and ("shade_gain" in fsub.columns and fsub["shade_gain"].notna().any() and bool(int(fsub["shade_gain"].dropna().iloc[0]))):
                 t_max_c = min(float(curves[0][0].max()), float(curves[1][0].max()), xmax)
                 gt = np.unique(np.concatenate([[0.0, t_max_c], curves[0][0][(curves[0][0] >= 0.0) & (curves[0][0] <= t_max_c)], curves[1][0][(curves[1][0] >= 0.0) & (curves[1][0] <= t_max_c)]]))
@@ -1118,16 +1134,24 @@ def plot_km(
         else:
             g_cols[g] = default_pal.get(str(g), [ DARK_GRAY, COL_SCP ][gi % 2])
         sub = sub.sort_values("time")
-        ts = sub["time"].to_numpy(float)
-        sv = sub["surv"].to_numpy(float)
-        if "lo" in sub.columns and "hi" in sub.columns and sub["lo"].notna().any() and sub["hi"].notna().any():
-            ax_k.fill_between(ts, sub["lo"].to_numpy(float), sub["hi"].to_numpy(float),
-                              color=g_cols[g], alpha=0.15, lw=0, zorder=2.0)
+        sub_line = sub[sub["is_cens"] == 0] if ("is_cens" in sub.columns and (sub["is_cens"] == 0).any()) else sub
+        ts = sub_line["time"].to_numpy(float)
+        sv = sub_line["surv"].to_numpy(float)
+        lo_col = "lo" if ("lo" in sub_line.columns and sub_line["lo"].notna().any()) else ("surv_ci_lo" if ("surv_ci_lo" in sub_line.columns and sub_line["surv_ci_lo"].notna().any()) else None)
+        hi_col = "hi" if ("hi" in sub_line.columns and sub_line["hi"].notna().any()) else ("surv_ci_hi" if ("surv_ci_hi" in sub_line.columns and sub_line["surv_ci_hi"].notna().any()) else None)
+        if lo_col and hi_col:
+            ci_ok = sub_line[lo_col].notna() & sub_line[hi_col].notna()
+            if ci_ok.any():
+                ax_k.fill_between(sub_line.loc[ci_ok, "time"].to_numpy(float),
+                                  sub_line.loc[ci_ok, lo_col].to_numpy(float),
+                                  sub_line.loc[ci_ok, hi_col].to_numpy(float),
+                                  step="post", color=g_cols[g], alpha=0.15, lw=0, zorder=2.0)
         ax_k.step(ts, sv, where="post", color=g_cols[g], lw=1.40, zorder=3.5 + gi * 0.2)
-        if "censor" in sub.columns and sub["censor"].notna().any():
-            cm = sub["censor"].astype(bool).to_numpy()
+        cens_col = "censor" if ("censor" in sub.columns and sub["censor"].notna().any()) else ("is_cens" if ("is_cens" in sub.columns and sub["is_cens"].notna().any()) else None)
+        if cens_col:
+            cm = sub[cens_col].astype(bool).to_numpy()
             if np.any(cm):
-                ax_k.scatter(ts[cm], sv[cm], marker="|", s=18, color=g_cols[g], linewidths=0.75, zorder=4.0)
+                ax_k.scatter(sub["time"].to_numpy(float)[cm], sub["surv"].to_numpy(float)[cm], marker="|", s=18, color=g_cols[g], linewidths=0.75, zorder=4.0)
 
     xmax = float(max(xticks))
     ax_k.set_xlim(0.0, xmax)
@@ -1172,7 +1196,7 @@ def plot_km(
 
 
 # ==============================================================================
-# 16_scatter_regression 
+# Linear scatter with OLS regression band
 # ==============================================================================
 def plot_scatter_regression(
     df: pd.DataFrame,
@@ -1195,7 +1219,7 @@ def plot_scatter_regression(
     plain_p=False,
     **_ignored,
 ):
-    """Master for linear scatter with OLS regression band and gene callouts (ref: b56774f607d6 Fig 1e).
+    """Plot linear scatter with OLS regression band and labeled callouts.
 
     Fixed columns: x, y; optional group, color, label, tx, ty, ha.
     """
@@ -1302,7 +1326,7 @@ def plot_scatter_regression(
 
 
 # ==============================================================================
-# 20_heatmap_annotated 
+# Multi-module annotated heatmap
 # ==============================================================================
 def plot_heatmap_annotated(
     df: pd.DataFrame,
@@ -1329,7 +1353,7 @@ def plot_heatmap_annotated(
     divider_after_row=None,
     **_ignored,
 ):
-    """Master for panoramic multi-module annotated heatmaps with top clinical/class tracks & marginal bars (ref: 3797fa8dc55d Fig 4a).
+    """Plot multi-module annotated heatmaps with top clinical/class tracks and marginal bars.
 
     Fixed columns: row, col, value; optional col_module, row_module, track_1_color, track_1_name, track_2_color, col_bar, row_bar, row_bar_color, row_color, col_tick.
     """
@@ -1569,7 +1593,7 @@ def plot_heatmap_annotated(
 
 
 # ==============================================================================
-# 21_bubble_matrix 
+# Multi-faceted bubble matrix
 # ==============================================================================
 def plot_bubble_matrix(
     df: pd.DataFrame,
@@ -1587,7 +1611,7 @@ def plot_bubble_matrix(
     xtick_rot=35,
     **_ignored,
 ):
-    """Master for multi-faceted pathway / organ dot-matrix plots with top strip & dual legend (ref: a90a4b4f9b4e Fig 6g).
+    """Plot multi-faceted pathway or organ dot-matrix charts with top strip and dual legend.
 
     Fixed columns: row, col, value, size_val; optional facet, sig, col_color.
     """
@@ -1700,7 +1724,7 @@ def plot_bubble_matrix(
 
 
 # ==============================================================================
-# 13_waterfall 
+# Ranked waterfall bars / IQR mini-boxes
 # ==============================================================================
 def plot_waterfall(
     df: pd.DataFrame,
@@ -1721,7 +1745,7 @@ def plot_waterfall(
     subtitle=None,
     **_ignored,
 ):
-    """Master for ranked waterfall mini-bar / IQR-minibox sequences .
+    """Plot ranked waterfall bar or IQR mini-box sequences.
 
     Fixed columns: item, value; optional q25, q75, lo, hi, group, color, callout.
     """
@@ -1828,7 +1852,7 @@ def plot_waterfall(
 
 
 # ==============================================================================
-# 11_stacked_bar 
+# Multi-component stacked bar chart
 # ==============================================================================
 def plot_stacked_bar(
     df: pd.DataFrame,
@@ -1848,7 +1872,7 @@ def plot_stacked_bar(
     p_badge=None,
     **_ignored,
 ):
-    """Master for multi-component stacked contribution / composition bars (ref: VirTues f64c37e7e0c2 Fig 5f).
+    """Plot multi-component stacked contribution or composition bar charts.
 
     Fixed columns: sample, state, value; optional facet, color.
     """
@@ -2010,7 +2034,7 @@ def plot_stacked_bar(
 
 
 # ==============================================================================
-# 29_embedding 
+# Single-cell / pseudobulk UMAP embedding
 # ==============================================================================
 def plot_embedding(
     df: pd.DataFrame,
@@ -2025,7 +2049,7 @@ def plot_embedding(
     tight_bounds=False,
     **_ignored,
 ):
-    """Master for dense single-cell / pseudobulk UMAP atlas manifolds (ref: BICCN b56774f607d6 Fig 1b).
+    """Plot single-cell or pseudobulk UMAP embedding manifolds.
 
     Fixed columns: x, y, subclass, color; optional lx, ly, show_label, tx, ty, ha.
     """

@@ -1,104 +1,40 @@
-import sys; from pathlib import Path as _PathlibPath; _LIB_HERE = str(_PathlibPath(__file__).resolve().parent); (_LIB_HERE not in sys.path) and sys.path.insert(0, _LIB_HERE); import fs_tokens as fs; fs.apply()
 """
-Extended DataFrame-driven single-panel reference chart library (02..45) for SCP2000 Figure Studio.
-Every function accepts a fixed-column pandas DataFrame `df` as first argument and returns `ax`.
+Extended single-panel timecourse plotting helper for SCP2000 figures. Accepts
+fixed-column pandas DataFrames to render multi-series line curves with optional error
+bars, shaded confidence bands, categorical x positions, reference guides, endpoint
+annotations, and overlap-free direct labels. Supports reproducible visualization of
+longitudinal signaling kinetics, dose-response trajectories, and perturbation dynamics
+across experimental and clinical cohorts.
 """
-import numpy as np
-import pandas as pd
-import matplotlib
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
-from matplotlib.patches import Rectangle, FancyBboxPatch, Circle, Wedge, Polygon
-from matplotlib.path import Path
-from matplotlib.colors import LinearSegmentedColormap, to_hex, to_rgb
-from scipy.stats import gaussian_kde
+import sys
+from pathlib import Path as _PathlibPath
+
+_LIB_HERE = str(_PathlibPath(__file__).resolve().parent)
+if _LIB_HERE not in sys.path:
+    sys.path.insert(0, _LIB_HERE)
+
+import fs_tokens as fs  # noqa: E402
+fs.apply()
+
+import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
 
 INK = fs.INK
-CAT_PAL = ["#2670A8", "#D97A36", "#459A6E", "#8B5A9E", "#D4526E", "#C9A23F", "#4B9AA6", "#7A828A"]
 
 
-def _ax(ax=None, figsize=(3.5, 2.9), rect=(0.16, 0.16, 0.78, 0.74)):
+def _ensure_axes(ax=None, figsize=(3.5, 2.9), rect=(0.16, 0.16, 0.78, 0.74)):
     if ax is None:
         fig = plt.figure(figsize=figsize, dpi=300)
         ax = fig.add_axes(list(rect))
     return ax.figure, ax
 
 
-# 02_box_summary: group[, subgroup], value[, color]
-
-
-# 03_violin_box (single-panel multi-group violin + brackets + bottom medians): group, value[, color]
-
-
-# 04_ridgeline: row, group, value[, facet, p_text, color]
-
-
-# 05_histogram: value[, group, color]
-
-
-# 06_strip_jitter: group, value[, size, facet, color]
-
-
-# 07_dumbbell: item, val1, val2
-
-
-# 08_forest: item, hr, lo, hi[, pval]
-
-
-# 09_lollipop: item, value[, val_left, size, gene_notes, b1, b2]
-
-
-# 11_stacked_bar: sample, category, prop[, top_track1, top_track2]
-
-
-# 12_slope: id, stage, value[, group]
-
-
-# 13_waterfall: item, value[, label, mode='bar'|'scurve', horizontal, descending]
-
-
-# 14_donut: category, value[, color]
-
-
-# 15_density_scatter: x, y[, facet]
-
-
-# 17_volcano: feature, logfc, neg_log10_p[, label, size_by_p]
-
-
-# 18_line_ci: group, x, mean[, lo, hi, facet, grid_cols]
-
-
-# 19_heatmap_tile: row, col, value[, sig, lower_tri, apex_down]
-
-
-# 20_heatmap_annotated: row, col, value + meta_df (col, track, color)
-
-
-# 21_bubble_matrix (4-block Scanpy faceted dotplot): facet, row, col, frac, expr
-
-
-# 22_km: group, time, surv[, n_risk, show_risk]
-
-
-# 23_roc: method, fpr, tpr[, auc, color]
-
-
-# 25_venn: region, count
-
-
-# 26_enrich_dot (2D pathway impact scatter bubble): term, impact, neg_log10_fdr, signed_p[, label]
-
-
-# 27_gsea: rank, running_es, hit
-
-
-# 28_timecourse: group, x, mean, sd[, star]
+# Timecourse / line curves: group, x, mean, sd[, star]
 def plot_timecourse_panel(df: pd.DataFrame, ax=None, figsize=(3.4, 2.8), xlabel="Days",
                           ylabel="Normalized proportion", title=None, panel_letter=None,
                           ylim=None, xticks=None, ref_lines=None, legend_loc="best", legend_ncol=1,
                           end_label=None, x_categorical=False, direct_labels=False, xtick_rot=0):
-    """Master for timecourse / line curves (ref: Nat Methods d6a8648f5cea Fig 4b).
+    """Plot timecourse or multi-series line curves with optional error bars and bands.
 
     Fixed columns: group, x, mean; optional sd (error bars), lo/hi (shaded band), color, marker,
     ls ("-" or "--"), filled (0 = open marker), star (text after the last point).
@@ -107,7 +43,7 @@ def plot_timecourse_panel(df: pd.DataFrame, ax=None, figsize=(3.4, 2.8), xlabel=
     x_categorical: evenly spaced x positions (unevenly spaced doses/rates), tick labels = the x values.
     direct_labels: group names written at the right end of each line (no legend), spaced to avoid overlap. Returns ax.
     """
-    fig, ax = _ax(ax, figsize=figsize)
+    fig, ax = _ensure_axes(ax, figsize=figsize)
     df = df.copy()
     _xs_raw = list(dict.fromkeys(df["x"]))
     xs_sorted = _xs_raw if (x_categorical and any(isinstance(v, str) for v in _xs_raw)) else sorted(_xs_raw)
@@ -206,120 +142,3 @@ def plot_timecourse_panel(df: pd.DataFrame, ax=None, figsize=(3.4, 2.8), xlabel=
     if panel_letter:
         fs.panel_tag(ax, panel_letter)
     return ax
-
-
-# 30_alluvial: source, target, value
-
-
-# 31_network: source, target, weight[, node_scores]
-
-
-# 32_cluster_profile: cluster, feature, size_val, color_val[, bar_val, mode='dot'|'heatmap']
-
-
-# 33_atlas_ring: ring1, ring2, weight[, score_val, full_disc, cmap]
-
-
-# 34_circular_bar: label, group, val1[, val2, inner_tree]
-
-
-# 35_circular_heatmap: sector, track, value
-
-
-# 36_kinase_panels: item, value[, facet]
-
-
-# 37_top_journal_panels: funky scorecard, pseudotime 2-wave heatmap, spatial ROI zoom
-
-
-# 41_ternary_simplex: a, b, c, color_val[, label] — full 3-way grid, ticks, threshold triangles, colorbar, corner notes, non-overlapping callouts
-
-
-# 42_tornado_track: track, locus_id, rel_kb, signal[, group_breaks]
-
-
-# 43_genome_arc_track: track, pos_kb, signal + arcs + gene exons
-
-
-# 44_fishplot_clone: [patient,] time_idx, clone, frac — supports 10-patient 2x5 small-multiples grid matching 8996baad1dca Fig 2a!
-
-
-# 45_quadrant_scatter: feature, x, y[, label, banner_mode, zero_axes]
-
-
-# ==============================================================================
-# VirTues (Nature 2026, f64c37e7e0c2) Extensions & New Chart Types (46..49)
-# Strict typography guarantee: minimum font size >= 6.5 pt, zero overlap, zero clip.
-# ==============================================================================
-from scipy.spatial import Voronoi
-
-
-def _clip_poly_box(poly: np.ndarray, xmin=0.0, xmax=1.0, ymin=0.0, ymax=1.0) -> np.ndarray:
-    """Sutherland-Hodgman polygon clipping against axis-aligned rectangle."""
-    def clip_edge(pts, inside_fn, intersect_fn):
-        if len(pts) == 0:
-            return pts
-        out = []
-        s = pts[-1]
-        for e in pts:
-            if inside_fn(e):
-                if not inside_fn(s):
-                    out.append(intersect_fn(s, e))
-                out.append(e)
-            elif inside_fn(s):
-                out.append(intersect_fn(s, e))
-            s = e
-        return np.array(out, dtype=float) if len(out) else np.empty((0, 2))
-
-    p = np.asarray(poly, dtype=float)
-    p = clip_edge(p, lambda q: q[0] >= xmin, lambda s, e: [xmin, s[1] + (e[1] - s[1]) * (xmin - s[0]) / (e[0] - s[0] + 1e-12)])
-    p = clip_edge(p, lambda q: q[0] <= xmax, lambda s, e: [xmax, s[1] + (e[1] - s[1]) * (xmax - s[0]) / (e[0] - s[0] + 1e-12)])
-    p = clip_edge(p, lambda q: q[1] >= ymin, lambda s, e: [s[0] + (e[0] - s[0]) * (ymin - s[1]) / (e[1] - s[1] + 1e-12), ymin])
-    p = clip_edge(p, lambda q: q[1] <= ymax, lambda s, e: [s[0] + (e[0] - s[0]) * (ymax - s[1]) / (e[1] - s[1] + 1e-12), ymax])
-    return p
-
-
-# ------------------------------------------------------------------------------
-# 46_contour_trajectory: Pre -> On -> Post 2D KDE contour + centroid shift arrows
-# Fixed columns: x, y, group, timepoint[, space]
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 47_radial_neighbourhood_fan: Voronoi cell slice + green arrow + radial fan
-# Fixed columns: cell_type, value_signature, value_background[, color]
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 48_symbol_strip_benchmark: Multi-dataset / multi-marker symbol strip benchmark
-# Fixed columns: column, group, method, mask_mode, value[, color]
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 49_mask_predict_triplet: Masking schematic + Masked / Predicted / Original heatmaps
-# Fixed columns: sample_group, role, row, col, value[, is_masked]
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# Extended 22_km: Kaplan-Meier curve with `show_end_counts=True` ("N/events")
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# Extended 10_bar_grouped / 24_bar_dots: SCP2000 barplot with `y_break=(0.08, 0.45)`
-# ------------------------------------------------------------------------------
-def _draw_break_slashes_ext(ax_bot, ax_top):
-    dx, dy = 0.030, 0.050
-    kw = dict(color="#334155", lw=0.80, clip_on=False, zorder=10)
-    ax_bot.plot([-dx, +dx], [1.0 - dy, 1.0 + dy], transform=ax_bot.transAxes, **kw)
-    ax_top.plot([-dx, +dx], [-dy * 0.42, +dy * 0.42], transform=ax_top.transAxes, **kw)
-
-
-# ------------------------------------------------------------------------------
-# Clean >=6.5 pt upgrades for existing chart types used in VirTues (02, 08, 11, 14, 15, 29, 34)
-# ------------------------------------------------------------------------------
-
-

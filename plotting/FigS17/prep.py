@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""FigS17 data preparation (tables only, zero matplotlib imports)."""
+"""Prepare Supplementary Figure 17 data tables for I-SPY2 treatment reallocation and drug reversal screens.
+
+Constructs subtype-to-regimen alluvial flows, bootstrap confidence intervals across three causal estimators, 12-arm response heatmaps, subtype-adjusted partial AUROC and mutual-information matrices, and 407-compound reversal comparisons controlling for mRNA reversal. These analyses evaluate whether predicted phosphorylation improves neoadjuvant therapy assignment and chemical perturbation matching.
+"""
 from __future__ import annotations
 import json, math, os, subprocess, sys
 from pathlib import Path
@@ -9,7 +12,7 @@ from scipy.stats import wilcoxon
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR = HERE / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -153,7 +156,7 @@ for kw, mshort, col_m in [
         ))
 pd.DataFrame(b1_rows).to_csv(DATA_DIR / "B1_3est_ci_forest.tsv", sep="\t", index=False)
 
-# Panel B2: Complete 4-estimator consistency curves on identical n=987 cohort WITH legend!
+# Panel B2: 4-estimator consistency curves on n=987 cohort
 b2_rows = []
 for kw, lbl, col, ls_b in [
     ("Y_total Unified",     "SCP2000", C_CRIMSON, "-"),
@@ -236,7 +239,7 @@ for idx_a, (_, rw) in enumerate(arms_sorted.iterrows()):
         ))
 pd.DataFrame(c_rows).to_csv(DATA_DIR / "C_arms_heatmap.tsv", sep="\t", index=False)
 
-# Panel D: Observed pCR (%) lollipop — unified Crimson (Recommended) vs Slate-Grey (Non-rec.) matching legend 100%!
+# Panel D: Observed pCR (%) lollipop (Crimson recommended vs Slate-Grey non-recommended)
 d_rows = []
 for _, rw in arms_sorted.iterrows():
     lb = str(rw["short_lbl"])
@@ -249,7 +252,7 @@ for _, rw in arms_sorted.iterrows():
     ))
 pd.DataFrame(d_rows).to_csv(DATA_DIR / "D_observed_pcr_lollipop.tsv", sep="\t", index=False)
 
-# Panel E: Subtype-adjusted partial AUROC & CMI bubble_matrix across ALL 11 targeted arms (with top colorbar!)
+# Panel E: Subtype-adjusted partial AUROC & CMI bubble_matrix across 11 targeted arms
 t_cmi_t = t_cmi[~t_cmi["short_name"].astype(str).str.contains("Paclitaxel|Control|Pooled|Mean", case=False, regex=True)].copy()
 e_rows = []
 meth_specs = [
@@ -285,7 +288,7 @@ for _, rw_a in arms_sorted.iloc[:-1].iterrows():
         ))
 pd.DataFrame(e_rows).to_csv(DATA_DIR / "E_cmi_bubble_matrix.tsv", sep="\t", index=False)
 
-# Panel F & G: CCLE 407 drug reversal screens (G1 deduplicated: mRNA-controlled Partial rho vs CMap mRNA!)
+# Panel F & G: CCLE 407 drug reversal screens (G1: mRNA-controlled Partial rho vs CMap mRNA)
 ccle_df = t_ccle_a.copy()
 ccle_df["_scp"] = pd.to_numeric(ccle_df["cmap_phosphosite_rev_rho"], errors="coerce")
 ccle_df["_part"] = pd.to_numeric(ccle_df["partial_rho_phosphosite_controlling_mrna_rev"], errors="coerce")
@@ -308,7 +311,7 @@ for _, rw in ccle_df.iterrows():
         ))
 pd.DataFrame(f_rows).to_csv(DATA_DIR / "F_top11_drugs_lollipop.tsv", sep="\t", index=False)
 
-# Panel G1: mRNA-controlled Partial rho (y) vs CMap mRNA reversal rho (x) — zero overlap with Fig6 H1!
+# Panel G1: mRNA-controlled Partial rho (y) vs CMap mRNA reversal rho (x)
 ccle_p = ccle_df.sort_values("_part", ascending=False).reset_index(drop=True)
 call_targets = [
     ("Entinostat",  0.22, 0.62, "left"),
@@ -374,4 +377,4 @@ panel_meta = {
 (DATA_DIR / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
 fs.write_used_tables(str(OUT_DIR))
-print("FigS17 editorial redesign + full deduplication prep complete: 5 SSOT tables processed.")
+print("FigS17 prep complete: 5 tables processed.")

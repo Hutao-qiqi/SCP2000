@@ -1,3 +1,11 @@
+"""Prepare plotting tables and panel metadata for Supplementary Figure S6.
+
+Loads cross-screen edge concordance, null calibration, ZCA whitening complex
+benchmarks, Tahoe mechanism-of-action and dual-drug screens, decryptM dose-response
+potency tables, phosphatase cohorts, published claim splits, and non-kinase controls,
+exporting TSV files and PANEL_META.json. Assesses statistical calibration, signaling
+complex recovery, pharmacological potency fidelity, and specificity against negative controls.
+"""
 from __future__ import annotations
 
 import json
@@ -14,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
 D.mkdir(parents=True, exist_ok=True)
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 os.environ.setdefault("FS_FIG", "FigS6")
@@ -427,4 +435,4 @@ panel_meta = {
 }
 (D / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False), encoding="utf-8")
 fs.write_used_tables(str(OUT_DIR))
-print("Polished FigS6 prep.py complete.")
+print("FigS6 prep.py complete.")

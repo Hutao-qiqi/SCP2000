@@ -1,3 +1,7 @@
+"""Prepare Supplementary Figure 10 data tables for spatial paracrine signaling and cancer survival analyses.
+
+Aggregates Visium paracrine distance-decay profiles, GeoMx spatial protein concordance, single-cell tumor-stroma coupling, CPTAC stress correlations, and pan-cancer Cox survival estimates with Kaplan-Meier curves into plotting TSVs and metadata. These analyses test whether predicted phosphorylation captures spatially organized intercellular signaling and independent prognostic risk.
+"""
 from __future__ import annotations
 
 import json as _json
@@ -13,7 +17,7 @@ from scipy import stats as _sp_stats
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR = HERE / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -21,7 +25,6 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("FS_FIG", "FigS10")
 sys.path.insert(0, str(HERE.parent / "_lib"))
 import fs_tokens as fs
-import bar_master as bm
 
 
 def hx(code: str) -> str:
@@ -113,7 +116,7 @@ def fmt_channel(lbl: str, cid: str) -> str:
 
 
 df_g23 = df_g23_all[
-    df_g23_all["model_readout_type"] == "Predicted site phosphorylation"
+    ~df_g23_all["model_readout_type"].astype(str).isin(["RNA", "Parent_mRNA"])
 ].copy()
 df_g23 = df_g23.sort_values("bivariate_morans_i_model", ascending=False).reset_index(drop=True)
 b2_rows = []

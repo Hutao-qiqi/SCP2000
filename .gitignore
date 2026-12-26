@@ -7,3 +7,7 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+plotting/*/out/
+plotting/*/data/
+plotting/*/staged_tables/
+plotting/FigS1/FigS1.drawio

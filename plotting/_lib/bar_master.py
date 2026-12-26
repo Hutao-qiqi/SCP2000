@@ -1,17 +1,10 @@
-"""THE bar-chart master (one and only). Style = SCP2000 manuscript Fig 2b/2c.
+"""Shared faceted bar-chart renderer for multi-method benchmark comparisons.
 
-Every bar chart in every figure calls facet_bars(); figure scripts do not restyle bars.
-
-    facets = [dict(title="All sites\\n(n = 32,712)",
-                   vals={method_id: (value, q25, q75)},      # q25/q75 = nan -> no error bar
-                   bracket=dict(m1=None, m2="SCP2000_v2", label="****"))]  # m1=None: all baselines vs own
-    methods = [(label, method_id, colour, hatch_or_None), ...]  # fixed order, own method last
-    facet_bars(fig, x_mm, y_top_mm, w_mm, plot_h_mm, page_w, page_h, facets, methods, own="SCP2000_v2",
-               ylim=(-0.12, 1.08), ylabel="Per-site median Pearson r")
-    legend_row(fig, x_mm, y_mm, w_mm, page_w, page_h, methods)
-
-Look: light-grey header bar per facet "name (n = ...)"; bars with dark thin edge; black IQR error bars;
-value above each bar; own-method value as dashed line across the facet; bracket + stars; square-swatch legend.
+Provides facet_bars, plot, legend_row, legend_height, and significance star
+formatting using millimeter-positioned Matplotlib axes, consistent method color
+ramps, IQR error bars, dashed reference lines, and significance brackets.
+Supports reproducible visual comparison of predictive methods across stratified
+evaluation subsets without clipping or inconsistent styling.
 """
 from __future__ import annotations
 import numpy as np
@@ -275,7 +268,7 @@ def plot(df, ax=None, figsize=(6.8, 4.6), ylabel="Per-site median Pearson r", xl
         span_x = max(hi_x - lo_x, 1e-6)
         base_x = lo_x if lo_x > 0.0 else 0.0
 
-        # Tight CIMA horizontal bar packing: touching within each organ group (group_span=0.78), crisp 0.22 inter-group gap
+        # Tight horizontal bar packing: adjacent bars within each organ group (group_span=0.78) with 0.22 inter-group gap
         grp_span = 0.78
         bar_h = grp_span / nm
         ys_center = np.arange(nf, dtype=float)[::-1]

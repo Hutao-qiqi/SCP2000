@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare high-density, multi-master, multi-hue tables and PANEL_META.json for Figure S18 strictly via fs.table."""
+"""Prepare Supplementary Figure 18 data tables for receptor signaling decoupling in breast cancer and wild-type EGFR.
+
+Formats proteomic and RPPA correlation bars, pure malignant epithelial state comparisons, hormone-receptor-positive Ganitumab survival forests, Visium spatial correlations, ten PDX regimen summaries, 20 anti-IGF1R cell-line screens, and EGFR-wild-type CRISPR or ligand volcanoes. These outputs evaluate post-transcriptional receptor activation beyond transcript abundance.
+"""
 from __future__ import annotations
 
 import json
@@ -17,7 +20,7 @@ os.environ.setdefault("FS_FIG", "FigS18")
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 D.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 

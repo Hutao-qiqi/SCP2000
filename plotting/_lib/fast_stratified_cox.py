@@ -1,9 +1,10 @@
-"""Vectorized Stratified Breslow Cox Proportional Hazards solver and within-stratum C-index in NumPy.
+"""Vectorized stratified Breslow Cox proportional hazards solver and concordance index.
 
-Maximizes the exact Breslow partial log-likelihood with mild L2 ridge stabilization (`l2_reg=1e-6`)
-via damped Newton-Raphson, reporting unpenalized partial log-likelihood at convergence, two-sided
-Wald z-statistics (`2 * norm.sf(|z|)`), and event-by-sample-weighted within-stratum concordance
-across informative strata (`n >= 5` observations and `>= 2` events).
+Maximizes the exact Breslow partial log-likelihood with mild L2 ridge stabilization
+via damped Newton-Raphson in NumPy. Returns unpenalized log-likelihood, log-hazard
+coefficients, standard errors, two-sided Wald z-scores and P values, and weighted
+within-stratum Harrell concordance. Enables rapid, numerically stable clinical
+survival modeling across multi-cohort cancer strata.
 """
 from __future__ import annotations
 

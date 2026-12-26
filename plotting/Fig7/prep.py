@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Prepare high-density, multi-hue tables and dynamic PANEL_META.json for Figure 7 strictly via fs.table."""
+"""Prepares Figure 7 tabular outputs and dynamic panel metadata from archived evaluation tables covering IGF1R and EGFR therapeutic axes, cutaneous toxicity proteomics and salt-deduplicated drug rankings, VEGFR3 and FGFR1 randomized-trial quadrants, spatial transcriptomics, PDX responses, and routine H&E virtual phosphorylation survival models. This consolidates cross-modal validation of zero-shot receptor signaling predictions."""
 from __future__ import annotations
 
 import json
 import math
 import os
-import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -18,18 +18,17 @@ HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
 STAGED = HERE / "staged_tables"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 D.mkdir(parents=True, exist_ok=True)
 STAGED.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(HERE.parent / "_lib"))
 import fs_tokens as fs
-import cima
 
 fs.apply(out_dir=str(OUT_DIR))
 
-# Harmonious multi-hue publication palette (aligned with Fig1 / Fig4 / Fig6 / CIMA / NicheCompass)
+# Multi-hue publication palette aligned with Fig1, Fig4, and Fig6
 C_CRIMSON = "#D6453E"
 C_CORAL   = "#E8625C"
 C_VIOLET  = "#6C5CE7"
@@ -54,6 +53,14 @@ t6g_ispy = fs.table("Fig6g_ISPY2_987_PerPatient")
 t_s19_rppa3 = fs.table("FigS19e_ISPY2_3Way_RPPA")
 
 df_rtk30 = fs.table("FigS19ij_CPTAC_30_29_RTKs")
+t7a_pdxe = fs.table("Fig7a_PDXE_10_IGF1R_Vivo")
+t7a_gt = fs.table("FigS19abc_CPTAC_TCGA_BRCA")
+t_egfr_rppa = fs.table("FigS19_EGFR_WT_RPPA_Validation")
+t_egfr_cr = fs.table("FigS19_EGFR_WT_CRISPR_Chain")
+t7e_pc = fs.table("Fig7e_18Cohorts_PerCohort")
+t7e_pl = fs.table("Fig7e_18Cohorts_Pooled")
+t7f_vis5 = fs.table("Fig7f_FLT4_Visium_5Slides")
+t7f_pdxe_pm = fs.table("Fig7f_PDXE_Infigratinib_PerModel")
 
 t7c_sites = fs.table("Fig7b_Canonical_Sites")
 df_sjs_pt = fs.table("Fig7b_SJSTEN_PerSample_Grad")
@@ -79,7 +86,7 @@ storm_summary = {
 
 
 
-def _z1d(v: np.ndarray) -> np.ndarray:
+def _zscore_1d(v: np.ndarray) -> np.ndarray:
     a = np.asarray(v, dtype=float)
     ok = np.isfinite(a)
     if ok.sum() < 2:
@@ -159,10 +166,10 @@ q_lh = q_unc_gan[q_unc_gan["quadrant"].str.contains("Low Bulk & Low Measured")].
 
 # Build 4x106 single-patient Onco-Heatmap split cleanly at cut_col_idx=58 (58 HR+ | 48 TNBC) with genuine AUROC bars
 _, _, auc_hr_v2, _ = _empirical_roc(m_hr["pcr"], m_hr["y_pred_v2_score"].fillna(m_hr["scp2000_z"]))
-z_scp = _z1d(m_gan["scp2000_z"].to_numpy(float))
-z_v2p = _z1d(m_gan["y_pred_v2_score"].fillna(m_gan["scp2000_z"]).to_numpy(float))
-z_rppa = _z1d(m_gan["rppa_pigf1r_z"].to_numpy(float))
-z_mrna = _z1d(m_gan["igf1r_mrna_z"].to_numpy(float))
+z_scp = _zscore_1d(m_gan["scp2000_z"].to_numpy(float))
+z_v2p = _zscore_1d(m_gan["y_pred_v2_score"].fillna(m_gan["scp2000_z"]).to_numpy(float))
+z_rppa = _zscore_1d(m_gan["rppa_pigf1r_z"].to_numpy(float))
+z_mrna = _zscore_1d(m_gan["igf1r_mrna_z"].to_numpy(float))
 
 ROW_SPECS_A = [
     ("RPPA pIGF1R", z_rppa, "LCM-RPPA", C_VIOLET,  auc_hr_p,  C_VIOLET),
@@ -495,12 +502,15 @@ for r in t_kcox.itertuples():
     tm = str(r.term)
     lbl = "H&E p-Y1230/31" if tm == "he_ptyr_z" else str(r.label)
     col = C_CRIMSON if tm == "he_ptyr_z" else (C_TEAL if tm == "flt4_z" else (C_NAVY if float(r.p) < 0.05 else C_SLATE))
-    g_kirc_rows.append({
+    row_kirc = {
         "item": lbl,
         "hr": float(r.hr), "lo": float(r.ci_lo), "hi": float(r.ci_hi),
         "p_val": float(r.p), "p_text": _fmt_p_short(r.p),
         "color": col, "pool": 1 if tm in ("he_ptyr_z", "flt4_z") else 0, "gcol": col,
-    })
+    }
+    if hasattr(r, "n") and pd.notna(r.n):
+        row_kirc["n"] = int(r.n)
+    g_kirc_rows.append(row_kirc)
 pd.DataFrame(g_kirc_rows).to_csv(D / "G_kirc_cox.tsv", sep="\t", index=False)
 # Register cross-panel inputs for the receptor comparison.
 egfr = fs.table("FigS19_EGFR_WT_DrugPotency")
@@ -511,6 +521,64 @@ if len(potency) != 6 or not np.isfinite(potency[cols]).all().all():
 if df_rtk30.pct_unactivated_ms_among_high_mrna.notna().sum() != 29:
     raise ValueError("Unexpected number of evaluable receptors")
 potency[cols].to_csv(STAGED / "egfr_potency_summary.tsv", sep="\t")
+
+# Export all registered panel TSVs referenced by Fig7/LAYOUT.tsv and render_target_stories.py into Fig7/data/
+df_rtk30.to_csv(D / "A_cptac_30_29_rtks.tsv", sep="\t", index=False)
+t7a_pdxe.to_csv(D / "Fig7a_PDXE_10_IGF1R_Vivo.tsv", sep="\t", index=False)
+t7a_gt.to_csv(D / "Fig7a_Measured_Phospho_GT.tsv", sep="\t", index=False)
+t7a_pt.to_csv(D / "Fig7a_ISPY2_Ganitumab_PerPatient.tsv", sep="\t", index=False)
+t7a_quad.to_csv(D / "Fig7a_ISPY2_3Way_Quadrants.tsv", sep="\t", index=False)
+t_egfr_rppa.to_csv(D / "Fig7c_D1_RPPA_Validation.tsv", sep="\t", index=False)
+t_egfr_cr.to_csv(D / "H_egfr_wt_crispr_chain.tsv", sep="\t", index=False)
+df_sjs_pt.to_csv(D / "Fig7b_SJSTEN_PerSample_Grad.tsv", sep="\t", index=False)
+df_7d_feat.to_csv(D / "Fig7d_TEN_Proteomics_PerFeature.tsv", sep="\t", index=False)
+t7e_pc.to_csv(D / "Fig7e_18Cohorts_PerCohort.tsv", sep="\t", index=False)
+t7e_pl.to_csv(D / "Fig7e_18Cohorts_Pooled.tsv", sep="\t", index=False)
+t7f_vis5.to_csv(D / "Fig7f_FLT4_Visium_5Slides.tsv", sep="\t", index=False)
+t7f_pdxe_pm.to_csv(D / "Fig7f_PDXE_Infigratinib_PerModel.tsv", sep="\t", index=False)
+
+# Stage companion curated TSVs (WT line matrix and KM step curves) from unpacked Source Data roots when available
+_panels_tsv = fs._resolve_panels_tsv()
+_sd_roots = []
+for _env_k in ("SCP2000_SOURCE_DATA_ROOT", "FS_PANELS_ROOT", "REPRO_DATA_DIR", "SCP2000_DATA_ROOT"):
+    _ev = os.path.expandvars(os.environ.get(_env_k, "").strip())
+    if _ev:
+        _sd_roots.append(Path(_ev).expanduser().resolve())
+for _comp_panel, _comp_fname in (
+    ("F", "Fig7c_D1_WT_Line_Scores.tsv"),
+    ("L", "H_km_sunitinib_514.tsv"),
+    ("L", "H_km_discordant.tsv"),
+    ("Q", "J_km_pantcga_he_288.tsv"),
+):
+    _dst = D / _comp_fname
+    if not _dst.is_file():
+        _src = fs._resolve_registered_data_file(
+            _comp_fname, _panels_tsv, figure="Fig7", data_filename=_comp_fname, panel_id=Path(_comp_fname).stem
+        )
+        if not _src.is_file():
+            _stem_c = Path(_comp_fname).stem
+            _cands_c = (
+                f"Fig7_{_comp_panel}_{_comp_fname}",
+                f"Fig7_{_comp_fname}",
+                _comp_fname,
+                f"Fig7_{_comp_panel}_{_stem_c}"[:31] + ".tsv",
+            )
+            for _rt in _sd_roots:
+                for _sub in (_rt / "curated_panels", _rt / "Fig7" / "data", _rt / "figures" / "Fig7" / "data", _rt):
+                    if not _sub.is_dir():
+                        continue
+                    for _nm in _cands_c:
+                        _cand = _sub / _nm
+                        if _cand.is_file():
+                            _src = _cand
+                            break
+                    if _src.is_file():
+                        break
+                if _src.is_file():
+                    break
+        if _src.is_file() and _src.resolve() != _dst.resolve():
+            shutil.copy2(_src, _dst)
+
 # This renderer uses no optional title or badge overrides.
 (D / "PANEL_META.json").write_text("{}\n",encoding="utf-8")
 if not fs.write_used_tables():

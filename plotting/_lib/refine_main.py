@@ -1,7 +1,13 @@
-"""Physical coordinates in mm for the seven main figures. No model inputs."""
+"""
+Master millimeter-coordinate layout coordinator for the seven main SCP2000 figures.
+Assembles AlphaFold3 docking views, contact-annotated structural cards, and Xenium
+whole-slide composites, harmonizes typography and spine weights, strips redundant header
+fills, and dispatches each figure to its dedicated refinement module. Ensures faithful
+physical scaling and consistent visual comparison across multi-modal proteogenomic
+panels.
+"""
 import numpy as np
 from matplotlib.patches import Rectangle
-from matplotlib.colors import LinearSegmentedColormap
 from pathlib import Path
 from PIL import Image
 import pandas as pd
@@ -52,7 +58,14 @@ def xenium(ax):
 
 def docking(a, table_root):
     import json
-    meta=json.loads((table_root/"C1_af3_meta.json").read_text())
+    meta_path = table_root / "C1_af3_meta.json"
+    if not meta_path.is_file():
+        return
+    af3_dir = Path(__file__).resolve().parents[2] / "special" / "fig3_unit" / "af3_renders"
+    render_names = ("c1_wt_btrc_hc", "c2_d32y_btrc_hc", "c3_g34r_btrc_hc")
+    if not all((af3_dir / (nm + ".png")).is_file() for nm in render_names):
+        return
+    meta=json.loads(meta_path.read_text())
     a.clear()
     a.set_axis_off()
     a.set_aspect("auto")
@@ -62,7 +75,7 @@ def docking(a, table_root):
         ("c3_g34r_btrc_hc","G34R",BLUE,"Motif lost")]):
         x=j/3
         label(a,x+1/6,.938,title,color,7.4,True)
-        path=Path(__file__).resolve().parents[2]/"special"/"fig3_unit"/"af3_renders"/(name+".png")
+        path=af3_dir/(name+".png")
         im=Image.open(path).convert("RGBA")
         bg=Image.new("RGBA",im.size,"white")
         bg.alpha_composite(im)
@@ -95,10 +108,19 @@ def docking(a, table_root):
 
 
 def structure(a, table_root, j):
-    data=pd.read_csv(table_root/"Fig2h_AF3_24Complexes_5Seed.tsv", sep="\t")
     import json,hashlib
-    card=json.loads(Path(__file__).with_name("structure_labels.json").read_text(encoding="utf8"))["cards"][j]
+    tsv_path=table_root/"Fig2h_AF3_24Complexes_5Seed.tsv"
+    labels_path=Path(__file__).with_name("structure_labels.json")
+    if not a.images or not tsv_path.is_file() or not labels_path.is_file():
+        return
+    cards=json.loads(labels_path.read_text(encoding="utf8")).get("cards",[])
+    if j>=len(cards):
+        return
+    card=cards[j]
     art=table_root.parents[2]/"special/unit2_assets/out"/card["art"]
+    if not art.is_file():
+        return
+    data=pd.read_csv(tsv_path, sep="\t")
     if hashlib.sha256(art.read_bytes()).hexdigest()!=card["sha256"]:
         raise ValueError(f"Structure annotation source changed: {art.name}")
     drug,dist=card["context"],card["contact"]

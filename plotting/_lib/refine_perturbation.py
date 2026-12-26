@@ -1,4 +1,12 @@
-"""Fit the perturbation plate to the plotting rectangles in physical units."""
+"""
+Physical-unit layout and refinement module for Figure 2 perturbation panels. Fits 49
+axes to exact millimeter bounds, aligns three-method benchmarking boxes in identical
+physical units, computes cross-modal principal-axis cosine annotations, trims AlphaFold3
+renders, and labels outlier kinase-inhibitor disagreements. Supports accurate comparison
+of catalytic phosphorylation predictions against mass spectrometry and CRISPR
+essentiality readouts.
+"""
+from pathlib import Path
 from matplotlib.lines import Line2D
 import numpy as np
 
@@ -282,8 +290,14 @@ def refine(fig, table_root):
 
     # Restore the low-AUROC tail and show the largest disagreement each way.
     import pandas as pd
+    table_root = Path(table_root)
     data=pd.read_csv(table_root/"D1_sciplex34_quadrant.tsv",sep="\t")
-    drug=pd.read_csv(table_root/"Fig2d_sciPlex3_188Drugs_PerDrug.tsv",sep="\t")
+    _drug_tsv = table_root / "Fig2d_sciPlex3_188Drugs_PerDrug.tsv"
+    if _drug_tsv.is_file():
+        drug = pd.read_csv(_drug_tsv, sep="\t")
+    else:
+        import fs_tokens as fs
+        drug = fs.table("Fig2d_sciPlex3_188Drugs_PerDrug")
     xx,yy="AUROC_RNACMap_K562Essential","AUROC_v2_33k_K562Essential"
     drug=drug[drug.eval_status.eq("EVALUATED_K562_ESSENTIAL_TARGET") & drug.is_kinase_target].dropna(subset=[xx,yy])
     if sorted(zip(drug[xx],drug[yy]))!=sorted(zip(data.x,data.y)):

@@ -1,13 +1,28 @@
-import os
-"""Xenium v2 display from the original 690,322 coordinates, fixed ROI and channel transforms."""
+"""
+Checksum-verified Xenium spatial visualization engine for clear cell renal cell
+carcinoma tissue. Validates frozen cell-cache NPZ files and metrics before loading
+690,322 cell coordinates and pyramidal OME-TIFF H&E images, applying fixed ROI crops,
+density masking, and multi-channel blending for CD31, p-VEGFR3, lymphatic, alpha-SMA,
+PanCK, and p-FGFR1. Preserves reproducible single-cell spatial registration.
+"""
 from functools import lru_cache
-import json, tifffile, hashlib, os
-import numpy as np
+import hashlib
+import json
+import os
 from pathlib import Path
+import numpy as np
 from scipy.ndimage import gaussian_filter
-ROOT = Path(os.environ.get("SCP_ROOT", Path(__file__).resolve().parents[4]))
-XEN_V2_DIR = Path(os.environ.get("SCP_XENIUM_DIR", ROOT / (os.environ.get("SCP2000_INTERMEDIATES_ROOT", "experiments/expert_runs") + "/exp_v2_20261214_032945_flt4_xenium_ccrcc_690k_v4/v0")))
-HE_OME = Path(os.environ.get("SCP_XENIUM_HE", ROOT / "01_data/01_raw/spatial/xenium_ccrcc_10x/Xenium_V1_Human_Clear_Cell_Renal_Cell_Carcinoma_FFPE_Protein_he_image.ome.tif"))
+import tifffile
+ROOT = Path(os.environ.get("SCP_ROOT", "").strip() or Path(__file__).resolve().parents[2]).expanduser()
+_INTERMEDIATES = Path(os.environ.get("SCP2000_INTERMEDIATES_ROOT", "").strip() or "experiments/expert_runs").expanduser()
+XEN_V2_DIR = Path(
+    os.environ.get("SCP_XENIUM_DIR", "").strip()
+    or (ROOT / _INTERMEDIATES / "exp_v2_20261214_032945_flt4_xenium_ccrcc_690k_v4/v0")
+).expanduser()
+HE_OME = Path(
+    os.environ.get("SCP_XENIUM_HE", "").strip()
+    or (ROOT / "01_data/01_raw/spatial/xenium_ccrcc_10x/Xenium_V1_Human_Clear_Cell_Renal_Cell_Carcinoma_FFPE_Protein_he_image.ome.tif")
+).expanduser()
 
 
 def validate_sources():
@@ -119,7 +134,7 @@ def views():
     c_g = np.power(np.clip((rc - c_lo) / max(c_hi - c_lo, 1e-6), 0.0, 1.0), 1.15)
     l_g = np.power(np.clip((rl - l_lo) / max(l_hi - l_lo, 1e-6), 0.0, 1.0), 1.25)
 
-    # Panel 3: ROI 1 (2245, 3519) — Blazing Merged p-VEGFR3 + CD31 (yellow vessels) vs Lymphatic (magenta)
+    # Panel 3: ROI 1 (2245, 3519) - merged p-VEGFR3 + CD31 (yellow vessels) vs lymphatic (magenta)
     cols_v = np.zeros((len(p_g), 3), dtype=np.float32)
     sig_v = np.maximum.reduce([c_g, p_g, l_g])
     p_eff = p_g * (1.0 - 0.45 * l_g)
@@ -128,7 +143,7 @@ def views():
     cols_v[:, 2] = np.clip(0.62 * (1.0 - 0.84 * sig_v) + l_g * 0.86, 0, 1)
     ord_v = np.argsort(sig_v)
 
-    # Panel 4: ROI 2 (1045, 3989) — Bypass compartment flip: electric-cyan α-SMA pericytes vs fiery amber-orange p-FGFR1 (site_D) tumor nests
+    # Panel 4: ROI 2 (1045, 3989) - bypass compartment flip: cyan alpha-SMA pericytes vs amber-orange p-FGFR1 (site_D) tumor nests
     ds_d = np.load(XEN_V2_DIR / "xenium_ccrcc_690k_fgfr1_frs2_siteD_sidecar.npz", allow_pickle=False)
     ds_p = np.load(XEN_V2_DIR / "xenium_ccrcc_690k_fgfr1_frs2_sidecar.npz", allow_pickle=False)
     z_fgfr1 = ds_d["z_d_fgfr1_4site"].astype(np.float32)
@@ -152,8 +167,8 @@ def views():
     f_g = np.power(np.clip((z_fgfr1[m_roi2] - f_lo) / max(f_hi - f_lo, 1e-6), 0.0, 1.0), 1.12)
     a_g = np.power(np.clip((asma[m_roi2] - a_lo) / max(a_hi - a_lo, 1e-6), 0.0, 1.0), 1.15)
     k_g = np.power(np.clip((panck[m_roi2] - k_lo) / max(k_hi - k_lo, 1e-6), 0.0, 1.0), 1.10)
-    # Blend real PanCK (soft rose-pink tumor epithelium) + muted cyan α-SMA pericytes + fiery orange p-FGFR1 (site_D)
-    # Lower DAPI brightness & α-SMA weight so p-FGFR1 vs PanCK epithelial colocalization is crystal clear
+    # Blend PanCK (rose-pink tumor epithelium), muted cyan alpha-SMA pericytes, and orange p-FGFR1 (site_D)
+    # Attenuate DAPI and alpha-SMA weights to highlight p-FGFR1/PanCK epithelial colocalization
     f_eff = np.clip(f_g * (0.80 + 0.42 * k_g) * (1.0 - 0.45 * a_g), 0.0, 1.0)
     a_vis = a_g * 0.48
     k_vis = np.clip(k_g * (1.0 - 0.55 * a_g) * (1.0 - 0.45 * f_eff), 0.0, 1.0)

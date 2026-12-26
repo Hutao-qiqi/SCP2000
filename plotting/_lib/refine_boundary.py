@@ -1,3 +1,10 @@
+"""
+Multi-panel renderer for tumor-stroma boundary and spatial signaling readouts in the
+final panels of Figure 4. Plots paired kinase effect matrices across 29 cancers, matched
+H&E, immune, and stromal spatial maps, Kaplan-Meier survival curves with risk tables,
+C-index comparisons, and adjusted hazard-ratio forest plots. Connects interface
+phosphorylation architecture to patient survival stratification.
+"""
 import json
 import pandas as pd, numpy as np, matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap as Cmap
@@ -5,9 +12,17 @@ from matplotlib.patheffects import withStroke
 from PIL import Image
 
 
-def render(fig, d, rows):
+def render(fig, d, rows, resolved_tables=None, table_reader=None):
     tab = {r['panel']: d.parent / r['table'] for r in rows}
+    resolved_tables = resolved_tables or {}
     def read(path): return pd.read_csv(path, sep='\t')
+    def read_panel(panel_key):
+        ref = resolved_tables.get(panel_key)
+        if ref is not None:
+            if table_reader is not None:
+                return table_reader(ref)
+            return pd.read_csv(ref, sep='\t')
+        return read(tab[panel_key])
 
     ink = '#213854'; red = '#dc4e49'; blue = '#2667aa'; green = '#008d83'; bg_navy = '#0B1026'
     cm = Cmap.from_list('signed', ['#204896', '#60afd2', '#ffffff', '#fa906f', '#ad1237'], 257)
@@ -45,7 +60,7 @@ def render(fig, d, rows):
 
     layout = {r['panel']: r for r in rows}
 
-    mat = read(tab['I'])
+    mat = read_panel('I')
     counts = mat.drop_duplicates('cancer')
     groups = mat.groupby(['module', 'kinase'], sort=False)
     assert all(list(v.cancer) == list(counts.cancer) for _, v in groups)
@@ -99,8 +114,20 @@ def render(fig, d, rows):
 
     jx, jy, jw, jh = [float(layout['J'][k]) for k in ['x_mm', 'y_mm', 'w_mm', 'h_mm']]
     tag(jx + 0.25, jy + 1.15, 'J')
-    both = read(tab['J'])
-    meta = json.loads((d / 'J_geometry.json').read_text())
+    both = read_panel('J')
+    meta_path = d / 'J_geometry.json'
+    if meta_path.is_file():
+        meta = json.loads(meta_path.read_text())
+    else:
+        meta = {}
+        for _grp in ('Q4', 'Q1'):
+            _sub = both[both.group == _grp]
+            meta[_grp] = {
+                'ncols': int(_sub['col'].max()) + 1,
+                'nrows': int(_sub['row'].max()) + 1,
+                'pid': str(_sub['patient'].iloc[0]),
+                'grid_um': 100.0,
+            }
     ncols_j = int(meta['Q4']['ncols'])
     nrows_j = int(meta['Q4']['nrows'])
 
@@ -138,7 +165,12 @@ def render(fig, d, rows):
             a = ax(pos, top_j, w_j, h_j, True)
             a.set_facecolor(bg_navy)
             if j == 0:
-                a.imshow(Image.open(d / f'J_{grp}.png'), extent=(0, ncols_j, nrows_j, 0), interpolation='lanczos')
+                he_img = d / f'J_{grp}.png'
+                if he_img.is_file():
+                    a.imshow(Image.open(he_img), extent=(0, ncols_j, nrows_j, 0), interpolation='lanczos')
+                else:
+                    a.set_facecolor('#F1F5F9')
+                    a.text(0.5, 0.5, f'{grp} H&E\n(cold-start)', ha='center', va='center', fontsize=5.8, color='#64748B', transform=a.transAxes)
             else:
                 cm2 = Cmap.from_list(name, pal_j[name], 256)
                 cm2.set_bad(bg_navy)
@@ -171,8 +203,10 @@ def render(fig, d, rows):
     txt(22.0, hdr_y, 'Fibrovascular stroma', ha='center', bold=True, sz=6.58)
     txt(61.2, hdr_y, 'Immune interface', ha='center', bold=True, sz=6.58)
 
-    stats = json.loads((d / 'L_statistics.json').read_text())
-    k = read(d / 'KL_OS_contrasts.tsv').iloc[0]
+    stats_path = d / 'L_statistics.json'
+    stats = json.loads(stats_path.read_text()) if stats_path.is_file() else None
+    kl_path = d / 'KL_OS_contrasts.tsv'
+    k = read(kl_path).iloc[0] if kl_path.is_file() else None
     _SUP = str.maketrans('-0123456789', '⁻⁰¹²³⁴⁵⁶⁷⁸⁹')
 
     def fmt(hr, p):
@@ -186,8 +220,9 @@ def render(fig, d, rows):
         width = 22.0
         q = ax(xx, 190.45, width, 22.0)
         q._fs_square_kind = 'km'
-        frame = read(tab[panel])
-        risk = read(d / ('K_risk.tsv' if panel == 'K' else 'L_risk.tsv'))
+        frame = read_panel(panel)
+        risk_path = d / ('K_risk.tsv' if panel == 'K' else 'L_risk.tsv')
+        risk = read(risk_path) if risk_path.is_file() else None
         for idx, lab in enumerate(['Low', 'High']):
             g = frame[frame.group == lab]
             c = red if lab == 'High' else blue
@@ -195,9 +230,10 @@ def render(fig, d, rows):
             q.step(g.time, g.surv, where='post', color=c, lw=1.05)
             ty = 220.15 + 2.95 * idx
             mark = lab if panel == 'K' else ['Q1 (low)', 'Q4 (high)'][idx]
-            txt(xx - 3.2, ty, mark, c, 'right', 6.56, True)
-            for _, r in risk[risk.group == lab].iterrows():
-                txt(xx + float(r.month) * width / 120, ty, str(int(r.at_risk)), c, 'center', 6.56)
+            if risk is not None:
+                txt(xx - 3.2, ty, mark, c, 'right', 6.56, True)
+                for _, r in risk[risk.group == lab].iterrows():
+                    txt(xx + float(r.month) * width / 120, ty, str(int(r.at_risk)), c, 'center', 6.56)
             if panel == 'K':
                 px, py = .36 + idx * .35, .935
             else:
@@ -208,19 +244,20 @@ def render(fig, d, rows):
         q.tick_params(labelsize=6.58)
         txt(xx + width / 2, 217.20, 'Months', ha='center', sz=6.58)
         if panel == 'K':
-            n_tot = int(k.n_high + k.n_low)
             q.set_ylabel('Overall survival', fontsize=6.58, labelpad=.6)
-            q.text(.03, .22, f'(n = {n_tot:,})', transform=q.transAxes, fontsize=6.55)
-            q.text(.03, .07, fmt(k.HR_high_vs_low, k.logrank_p), transform=q.transAxes, fontsize=6.55)
+            if k is not None:
+                n_tot = int(k.n_high + k.n_low)
+                q.text(.03, .22, f'(n = {n_tot:,})', transform=q.transAxes, fontsize=6.55)
+                q.text(.03, .07, fmt(k.HR_high_vs_low, k.logrank_p), transform=q.transAxes, fontsize=6.55)
         else:
-            v_q = stats['quartiles']
-            v_m = stats['full']
-            n_q_plot = int(risk[risk.month == 0]['at_risk'].sum())
-            q.text(.02, .22, f"n = {n_q_plot:,}", transform=q.transAxes, fontsize=6.54)
-            q.text(.02, .07, f"Q4/Q1 {fmt(v_q['hr'], v_q['p'])}", transform=q.transAxes, fontsize=6.54)
+            if stats is not None and risk is not None:
+                v_q = stats['quartiles']
+                n_q_plot = int(risk[risk.month == 0]['at_risk'].sum())
+                q.text(.02, .22, f"n = {n_q_plot:,}", transform=q.transAxes, fontsize=6.54)
+                q.text(.02, .07, f"Q4/Q1 {fmt(v_q['hr'], v_q['p'])}", transform=q.transAxes, fontsize=6.54)
 
-    n = read(tab['N'])
-    m = read(d / 'H1_nested_cindex.tsv')
+    n = read_panel('N')
+    m = read_panel('M')
     q = ax(89.6, 190.65, 26.8, 19.1)
     for lab, g in m.groupby('group'):
         c = g.color.iloc[0]
@@ -256,4 +293,4 @@ def render(fig, d, rows):
 
     txt(149.5, hdr_y, 'Adjusted OS HR (95% CI)', ha='center', bold=True, sz=6.58)
     forest(ax(142.2, 190.05, 29.9, 31.1), n, n.item, (.77, 1.36), [.8, 1, 1.2], 4)
-    return [str(d / nm) for nm in ['J_Q4.png', 'J_Q1.png', 'J_geometry.json', 'I_counts.tsv', 'K_risk.tsv', 'L_risk.tsv', 'L_statistics.json', 'KL_OS_contrasts.tsv']]
+    return [str(d / nm) for nm in ['J_Q4.png', 'J_Q1.png', 'J_geometry.json', 'I_counts.tsv', 'K_risk.tsv', 'L_risk.tsv', 'L_statistics.json', 'KL_OS_contrasts.tsv'] if (d / nm).is_file()]

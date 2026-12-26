@@ -1,6 +1,11 @@
-"""High-information-density complex chart-type masters for compose.py (mm-box-aware, >=6.6 pt).
+"""Complex multi-subaxis chart renderers for composed publication figure panels.
 
-NicheCompass (Nat Genet, 5db756c46ede), and multi-omics atlas references in refs/by_type/.
+Implements plot_contour_trajectory, plot_heatmap_annotated, plot_box_summary,
+plot_bubble_matrix, plot_alluvial, plot_quadrant_scatter, plot_line_ci, plot_roc,
+and plot_volcano within millimeter-bounded layout boxes using shared styling
+primitives. Supports reproducible rendering of high-dimensional density contours,
+differential profiles, confidence bands, and classification curves with consistent
+typography and color encoding.
 """
 from __future__ import annotations
 
@@ -11,7 +16,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, Normalize, to_rgb
 from matplotlib.lines import Line2D
 from matplotlib.path import Path as MplPath
-from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Patch, PathPatch, Rectangle
+from matplotlib.patches import FancyArrowPatch, Patch, PathPatch, Rectangle
 from scipy.stats import gaussian_kde
 
 import cima
@@ -22,7 +27,7 @@ from chart_masters import (
 
 
 # ==============================================================================
-# 46_contour_trajectory 
+# 2D KDE contour and trajectory overlay
 # ==============================================================================
 def plot_contour_trajectory(
     df: pd.DataFrame,
@@ -36,7 +41,7 @@ def plot_contour_trajectory(
     ylabel="UMAP2",
     **_ignored,
 ):
-    """Master for VirTues Fig 5b model-space vs raw-space 2D KDE contour & severity trajectory separation.
+    """Plot model-space vs raw-space 2D KDE contours and trajectory separation.
 
     Fixed columns: x, y, group; optional space, tier, color.
     """
@@ -199,7 +204,7 @@ def plot_contour_trajectory(
 
 
 # ==============================================================================
-# 20_heatmap_annotated 
+# Multi-module patient-by-feature heatmap
 # ==============================================================================
 def plot_heatmap_annotated(
     df: pd.DataFrame,
@@ -222,7 +227,7 @@ def plot_heatmap_annotated(
     legend_top_pad=0.0,
     **_ignored,
 ):
-    """Master for multi-module patient-by-feature onco-heatmap with continuous score waterfall, top clinical ribbons & marginal bar.
+    """Plot multi-module patient-by-feature heatmaps with score waterfall, top ribbons, and marginal bar.
 
     Fixed columns: row, col, value; optional module, module_color, score_val, track_1, track_2, track_3, row_bar, row_bar_color.
     """
@@ -428,7 +433,7 @@ def plot_heatmap_annotated(
 
 
 # ==============================================================================
-# 02_box_summary 
+# Multi-arm paired violin-box-jitter summary
 # ==============================================================================
 def plot_box_summary(
     df: pd.DataFrame,
@@ -450,7 +455,7 @@ def plot_box_summary(
     legend_over_axes=False,
     **_ignored,
 ):
-    """Master for Multi-arm paired violin-box-jitter hero with optional upper AUROC & mechanism track.
+    """Plot multi-arm paired violin-box-jitter distributions with optional upper AUROC and mechanism track.
 
     Fixed columns: group, subgroup, value; optional color, group_cat, cat_color, top_val, top_lo, top_hi.
     """
@@ -571,7 +576,7 @@ def plot_box_summary(
                 w_cur = min(0.50, min(0.88, 0.70 * float(box_scale)) / max(n_loc, 1))
                 xc = gi + (si_eff - 0.5 * (n_loc - 1)) * (w_cur + gap_box)
             col = str(sub["color"].dropna().iloc[0]) if ("color" in sub.columns and sub["color"].notna().any()) else sg_cols[sg]
-            # Half-violin density halo for visual richness (CIMA §26)
+            # Half-violin density halo
             if len(vals) >= 6 and float(np.std(vals)) > 1e-6:
                 try:
                     ys_v = np.linspace(float(np.min(vals)), float(np.max(vals)), 48)
@@ -679,10 +684,7 @@ def plot_box_summary(
 
 
 # ==============================================================================
-# 37_top_journal_panels 
-# ==============================================================================
-# ==============================================================================
-# 21_bubble_matrix 
+# Multi-readout dot/bubble matrix
 # ==============================================================================
 def plot_bubble_matrix(
     df: pd.DataFrame,
@@ -707,7 +709,7 @@ def plot_bubble_matrix(
     show_yticks=True,
     **_ignored,
 ):
-    """Master for multi-readout dot/bubble matrix with top group strip & external non-overlapping legends.
+    """Plot multi-readout dot/bubble matrix with top group strip and external legends.
 
     Fixed columns: row, col, size_val, color_val; optional col_group, sig, row_bar.
     """
@@ -865,7 +867,7 @@ def plot_bubble_matrix(
 
 
 # ==============================================================================
-# 30_alluvial 
+# Multi-stage cubic-Bezier alluvial flow
 # ==============================================================================
 def plot_alluvial(
     df: pd.DataFrame,
@@ -876,7 +878,7 @@ def plot_alluvial(
     footer_stat=None,
     **_ignored,
 ):
-    """Master for multi-stage cubic-Bezier Sankey / Alluvial regimen reallocation flow.
+    """Plot multi-stage cubic-Bezier alluvial reallocation flow.
 
     Fixed columns: source, target, value; optional source_color, target_color.
     """
@@ -982,7 +984,7 @@ def plot_alluvial(
 
 
 # ==============================================================================
-# 45_quadrant_scatter 
+# Four-quadrant scatter with hit-proportion bar
 # ==============================================================================
 def plot_quadrant_scatter(
     df: pd.DataFrame,
@@ -1005,7 +1007,7 @@ def plot_quadrant_scatter(
     plain_labels=False,
     **_ignored,
 ):
-    """Master for 4-quadrant dense reversal cloud with top hit-proportion bar & white-pill leader-line callouts.
+    """Plot 4-quadrant scatter with top hit-proportion bar and leader-line callouts.
 
     Fixed columns: x, y, category; optional color, label, tx, ty, ha.
     """
@@ -1033,7 +1035,7 @@ def plot_quadrant_scatter(
         pw, ph = pw_raw, ph_raw
         qx_off = bx + left_mm
 
-    # Top horizontal summary proportion bar (a90a Fig 6f signature top bar)
+    # Top horizontal summary proportion bar
     cat_pal_def = {"SCP2000 FDR < 0.05": COL_SCP, "FDR < 0.05": COL_SCP, "Both / mRNA": COL_MRNA,
                    "SCP2000 > mRNA": "#E5A5A2", "Negative": NEG_BLUE, "NS": "#CBD5E1", "Other": "#CBD5E1"}
 
@@ -1143,7 +1145,7 @@ def plot_quadrant_scatter(
 
 
 # ==============================================================================
-# 18_line_ci 
+# Multi-facet continuous curves with shaded bands
 # ==============================================================================
 def plot_line_ci(
     df: pd.DataFrame,
@@ -1151,6 +1153,7 @@ def plot_line_ci(
     figsize=(4.8, 2.8),
     xlabel="Threshold probability (%)",
     ylabel="Net benefit",
+    xlim=None,
     ylim=None,
     yticks=None,
     xticks=None,
@@ -1160,7 +1163,7 @@ def plot_line_ci(
     strip_bg=True,
     **_ignored,
 ):
-    """Master for colored-header multi-facet continuous curves with shaded confidence/gain ribbons.
+    """Plot multi-facet continuous curves with shaded confidence/gain ribbons.
 
     Fixed columns: facet, group, x, y; optional lo, hi, color, ls, facet_color.
     """
@@ -1240,6 +1243,8 @@ def plot_line_ci(
         elif xticks is not None:
             ax_f.set_xticks(xticks)
             ax_f.set_xticklabels([_minus(f"{x:g}") for x in xticks], fontsize=6.6)
+        if xlim is not None and not x_categorical:
+            ax_f.set_xlim(*xlim)
         if fi == nf // 2:
             ax_f.set_xlabel(xlabel, fontsize=6.9, labelpad=1.1, color=INK)
         if fi == 0:
@@ -1258,7 +1263,7 @@ def plot_line_ci(
 
 
 # ==============================================================================
-# 23_roc 
+# Multi-curve empirical ROC / enrichment
 # ==============================================================================
 def plot_roc(
     df: pd.DataFrame,
@@ -1275,7 +1280,7 @@ def plot_roc(
     legend_above=False,
     **_ignored,
 ):
-    """Master for multi-curve empirical ROC / enrichment discrimination .
+    """Plot multi-curve empirical ROC or enrichment curves.
 
     Fixed columns: method, fpr, tpr; optional color, ls.
     """
@@ -1341,7 +1346,7 @@ def plot_roc(
 
 
 # ==============================================================================
-# 17_volcano 
+# Differential enrichment volcano
 # ==============================================================================
 def plot_volcano(
     df: pd.DataFrame,
@@ -1359,7 +1364,7 @@ def plot_volcano(
     show_legend=True,
     **_ignored,
 ):
-    """Master for differential enrichment volcano with white-pill boxed leader-line callouts (ref: a90a4b4f9b4e Fig 7i).
+    """Plot differential enrichment volcano with boxed leader-line callouts.
 
     Fixed columns: logfc, neg_log10_p; optional group, color, label, tx, ty, ha.
     """

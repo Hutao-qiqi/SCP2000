@@ -1,5 +1,11 @@
-"""Layout and directly registered spatial details for Figure 4."""
-from pathlib import Path
+"""
+Spatial registration and layout refinement module for Figure 4 tissue analyses. Plots
+vector phospho-UMAP embeddings, paired cell-state replication contrasts, QuRIE-seq
+epitope correlations, registered GBM and breast cancer multi-modal tissue tiles, and
+Xenium CD8A versus ZAP70 zoomed insets with scale bars. Demonstrates direct spatial
+correspondence between inferred signaling activity and measured tumor-microenvironment
+protein markers.
+"""
 import json
 import numpy as np
 import pandas as pd
@@ -51,9 +57,14 @@ def bar(fig,x,y,w,title,color=DARK,dash=False):
 
 def focus(fig,ax,table_root):
     base=table_root.parents[2]/"special/fig4_spatial/cache"
-    meta=json.loads((base/"xenium_roi_iso_meta.json").read_text())
+    meta_p=base/"xenium_roi_iso_meta.json"
+    npz_p=base/"xenium_ccrcc_45um_he_vs_27ab.npz"
+    roi_img_p=base/"xenium_roi_iso_7553_6924_he.png"
+    if not ax.images or not (meta_p.is_file() and npz_p.is_file() and roi_img_p.is_file()):
+        return
+    meta=json.loads(meta_p.read_text())
     x0,x1,y0,y1=[meta[k] for k in ("x0","x1","y0","y1")]
-    with np.load(base/"xenium_ccrcc_45um_he_vs_27ab.npz",allow_pickle=False) as z:
+    with np.load(npz_p,allow_pickle=False) as z:
         xy=z["txy"].astype(float)
         ab=z["P_sm"][:,z["p_names"].tolist().index("CD8A")].astype(float)
         he=z["Ecal_sm"][:,z["k_names"].tolist().index("ZAP70")].astype(float)
@@ -73,7 +84,7 @@ def focus(fig,ax,table_root):
     unit=tile_w/section_width
     zoom_h=6.50
     zoom_w=zoom_h*(x1-x0)/(y1-y0)
-    roi_image=Image.open(base/"xenium_roi_iso_7553_6924_he.png").convert("RGB")
+    roi_image=Image.open(roi_img_p).convert("RGB")
     for i,(title,col) in enumerate([("H&E",DARK),("CD8A protein",MEASURED),("H&E → ZAP70",MODEL)]):
         tx=76.8+i*(tile_w+1.18)
         ty=113.35
@@ -125,7 +136,10 @@ def registered_detail(ax,table_root):
     """Show the identical antigen-defined field across all three assays."""
     from scipy.spatial import cKDTree
     cache=table_root.parents[2]/"special/fig4_spatial/cache"
-    with np.load(cache/"gbm_cytassist_5756_ab_vs_scp.npz",allow_pickle=False) as z:
+    npz_p=cache/"gbm_cytassist_5756_ab_vs_scp.npz"
+    if not ax.images or not npz_p.is_file():
+        return
+    with np.load(npz_p,allow_pickle=False) as z:
         pts=z["coords_px"].astype(float)
         measured=z["ab_ptprc"].astype(float)
         units=float(z["ppmm"][0])
@@ -167,50 +181,53 @@ def caption(ax,label,light=False):
 
 def tissue_maps(fig,a,table_root):
     gbm=a[10]
-    registered_detail(gbm,table_root)
-    arr=np.asarray(gbm.images[0].get_array())
-    gbm.set_visible(False)
-    for i,name in enumerate(["CD45 protein","PTPRC mRNA","SCP2000 · PTPRC"]):
-        x=5.4+i*36.1
-        tile=panel(fig,x,40.8,35.1,39.93)
-        tile.set_facecolor(BG)
-        sx=.2+35.3*i
-        tile.imshow(arr,extent=(0,104.5,44.8,0),interpolation="lanczos")
-        tile.images[0].set_clip_path(Rectangle((sx,3.95),33.4,34.1,transform=tile.transData))
-        tile.set_xlim(sx,sx+33.4);tile.set_ylim(39.8,1.8)
-        caption(tile,name)
-        box=gbm.patches[i]
-        x0,y0=box.get_xy();side=box.get_width()
-        tile.add_patch(Rectangle((x0,y0),side,side,edgecolor="#70F9FF",fc="none",lw=.6))
-        roi=tile.inset_axes([.815,.070,.171,.150])
-        roi.imshow(arr,extent=(0,104.5,44.8,0),interpolation="nearest")
-        roi.set_xlim(x0,x0+side);roi.set_ylim(y0+side,y0)
-        roi.set_xticks([]);roi.set_yticks([])
-        for sp in roi.spines.values():
-            sp.set_visible(True);sp.set_linewidth(.45);sp.set_color("#70F9FF")
-        if i==0:
-            bar(fig,x+1.25,79.35,3.829678*35.1/33.4,"1 mm",color="white")
-            text(fig,x+30,79.35,"GBM","white",True)
-        elif i==1:
-            bar(fig,x+1.25,79.35,4,"CD45+",color="white",dash=True)
-        else:
-            sc=panel(fig,x+9,78.76,17,1.15)
-            sc.imshow(arr,extent=(0,104.5,44.8,0),aspect="auto")
-            sc.set_xlim(80.5,98);sc.set_ylim(42.4,40.8)
-            text(fig,x+4.4,79.35,"Z −1","white");text(fig,x+29,79.35,"+2","white")
-    arr=np.asarray(a[22].images[0].get_array())
-    a[22].set_visible(False)
-    for i,name in enumerate(["Breast IF","EPCAM protein","FGFR1 mRNA","Inferred p-FRS2"]):
-        x=5.4+i*42;y=82.15
-        ax=panel(fig,x,y,40.9,25.55)
-        ax.set_facecolor(BG)
-        sx=.29+i%2*28.84;sy=3.22+i//2*16.37
-        ax.imshow(arr,extent=(0,57,39.8,0),interpolation="lanczos")
-        ax.images[0].set_clip_path(Rectangle((sx,sy+.09),27.45,12.82,transform=ax.transData))
-        ax.set_xlim(sx,sx+27.45);ax.set_ylim(sy+14.8,sy-2.35)
-        ax.text(.04,.932,name,color="white",fontsize=6.5,fontweight="bold",transform=ax.transAxes,va="center")
-        if i==0:bar(fig,x+1,y+24.0,6.3363*40.9/27.45,"500 μm",color="white")
-        if i==1:bar(fig,x+1,y+24.0,5,"EPCAM+",color="white",dash=True)
+    if gbm.images:
+        registered_detail(gbm,table_root)
+        if len(gbm.patches)>=3:
+            arr=np.asarray(gbm.images[0].get_array())
+            gbm.set_visible(False)
+            for i,name in enumerate(["CD45 protein","PTPRC mRNA","SCP2000 · PTPRC"]):
+                x=5.4+i*36.1
+                tile=panel(fig,x,40.8,35.1,39.93)
+                tile.set_facecolor(BG)
+                sx=.2+35.3*i
+                tile.imshow(arr,extent=(0,104.5,44.8,0),interpolation="lanczos")
+                tile.images[0].set_clip_path(Rectangle((sx,3.95),33.4,34.1,transform=tile.transData))
+                tile.set_xlim(sx,sx+33.4);tile.set_ylim(39.8,1.8)
+                caption(tile,name)
+                box=gbm.patches[i]
+                x0,y0=box.get_xy();side=box.get_width()
+                tile.add_patch(Rectangle((x0,y0),side,side,edgecolor="#70F9FF",fc="none",lw=.6))
+                roi=tile.inset_axes([.815,.070,.171,.150])
+                roi.imshow(arr,extent=(0,104.5,44.8,0),interpolation="nearest")
+                roi.set_xlim(x0,x0+side);roi.set_ylim(y0+side,y0)
+                roi.set_xticks([]);roi.set_yticks([])
+                for sp in roi.spines.values():
+                    sp.set_visible(True);sp.set_linewidth(.45);sp.set_color("#70F9FF")
+                if i==0:
+                    bar(fig,x+1.25,79.35,3.829678*35.1/33.4,"1 mm",color="white")
+                    text(fig,x+30,79.35,"GBM","white",True)
+                elif i==1:
+                    bar(fig,x+1.25,79.35,4,"CD45+",color="white",dash=True)
+                else:
+                    sc=panel(fig,x+9,78.76,17,1.15)
+                    sc.imshow(arr,extent=(0,104.5,44.8,0),aspect="auto")
+                    sc.set_xlim(80.5,98);sc.set_ylim(42.4,40.8)
+                    text(fig,x+4.4,79.35,"Z −1","white");text(fig,x+29,79.35,"+2","white")
+    if a[22].images:
+        arr=np.asarray(a[22].images[0].get_array())
+        a[22].set_visible(False)
+        for i,name in enumerate(["Breast IF","EPCAM protein","FGFR1 mRNA","Inferred p-FRS2"]):
+            x=5.4+i*42;y=82.15
+            ax=panel(fig,x,y,40.9,25.55)
+            ax.set_facecolor(BG)
+            sx=.29+i%2*28.84;sy=3.22+i//2*16.37
+            ax.imshow(arr,extent=(0,57,39.8,0),interpolation="lanczos")
+            ax.images[0].set_clip_path(Rectangle((sx,sy+.09),27.45,12.82,transform=ax.transData))
+            ax.set_xlim(sx,sx+27.45);ax.set_ylim(sy+14.8,sy-2.35)
+            ax.text(.04,.932,name,color="white",fontsize=6.5,fontweight="bold",transform=ax.transAxes,va="center")
+            if i==0:bar(fig,x+1,y+24.0,6.3363*40.9/27.45,"500 μm",color="white")
+            if i==1:bar(fig,x+1,y+24.0,5,"EPCAM+",color="white",dash=True)
 
 def refine(fig,table_root):
     a=fig.axes[:]
@@ -218,7 +235,8 @@ def refine(fig,table_root):
     for key,x,y in [("A",1.5,.6),("B",1.5,40.5),("C",114,40.5),("D",1.5,82.0),
                    ("E",1.5,109.35),("F",42.6,109.35),("G",72.3,109.35),("H",128.4,109.35),
                    ("I",1.5,151.0),("J",91.45,151.0),("K",1.5,183.1),("L",40,183.1),("M",77,183.1),("N",118,183.1)]:
-        tags[key].set_position((x/174,1-y/225))
+        if key in tags:
+            tags[key].set_position((x/174,1-y/225))
     import matplotlib.patheffects as pe
     uax,rep,qa=a[:3]
     lg=panel(fig,66,.6,61.5,4.5)
@@ -353,4 +371,5 @@ def refine(fig,table_root):
     ax.set_ylabel('')
     ax.set_xlabel('MS correlation (r)',fontsize=6.5,labelpad=1.2)
     for k in "IJKLMN":
-        tags[k].remove()
+        if k in tags:
+            tags[k].remove()

@@ -1,4 +1,10 @@
-"""Registry of active chart-type implementations for SCP2000 figures."""
+"""Registry mapping declarative chart type names to active plotting implementations.
+
+Maintains ACTIVE_IMPL and TYPES dictionaries linking layout specification keys
+such as forest, heatmap_tile, line_ci, roc, volcano, and waterfall to renderer
+functions loaded lazily via get. Centralizes dispatch across figure composition
+scripts to preserve consistent chart behavior and reproducible rendering pipelines.
+"""
 from __future__ import annotations
 
 import importlib

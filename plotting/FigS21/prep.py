@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare 2x2 dense clinical forest tables and dynamic PANEL_META.json for Figure S21 strictly via fs.table."""
+"""Prepare Supplementary Figure 21 data tables for anti-VEGF meta-analysis and spatial FLT4 signaling.
+
+Builds 18-cohort and leave-one-out meta-analysis forests, multivariable Cox and collinearity diagnostics, non-VEGF negative controls, logistic-regression Sorafenib estimates, histology-inferred KIRC survival curves, intra-slide niche ridgelines, Visium distance profiles, and 145 paired endothelial comparisons. These analyses assess robustness and spatial specificity of angiogenic resistance markers.
+"""
 from __future__ import annotations
 
 import json
@@ -16,7 +19,7 @@ os.environ.setdefault("FS_FIG", "FigS21")
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 D.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -383,13 +386,13 @@ t_tile3    = fs.table("FigS21n_FLT4_HE_Tile_Spatial")
 t_dist5    = fs.table("FigS21o_FLT4_Visium_DistCross")
 t_sc145    = fs.table("FigS21p_FLT4_SC_145Pairs_EC")
 
-def _z(v):
+def _zscore_1d(v):
     a = np.asarray(v, dtype=float)
     return (a - np.nanmean(a)) / (np.nanstd(a) + 1e-12)
 
 # Panel E: TCGA-KIRC n=507 H&E-only vs Bulk RNA-seq p-Y1230/Y1231 scatter
-_xk = _z(t_kirc507["bk_ptyr"])
-_yk = _z(t_kirc507["he_ptyr"])
+_xk = _zscore_1d(t_kirc507["bk_ptyr"])
+_yk = _zscore_1d(t_kirc507["he_ptyr"])
 _gr = pd.to_numeric(t_kirc507["grade_num"], errors="coerce").fillna(2.5).to_numpy(float)
 _grp = np.where(_gr >= 3.0, "Grade 3-4", "Grade 1-2")
 _col = np.where(_gr >= 3.0, "#1F6F78", "#D6453E")
@@ -441,7 +444,7 @@ for r in t_dist5.itertuples():
 pd.DataFrame(i_dist_rows).to_csv(D / "I_visium_dist.tsv", sep="	", index=False)
 
 # Panel I right: 145 matched blood-EC vs lymphatic-EC pairs across 23 scRNA datasets & 44 tissues
-# Show standardized paired shift (Blood-EC - Lymph-EC, Cohen's d) so mRNA (-2.61 log2) and phospho (+0.174/+0.109) share a clean scale!
+# Show standardized paired shift (Blood-EC - Lymph-EC, Cohen's d) so mRNA and phospho share a common scale
 def _paired_d(arr):
     a = np.asarray(arr, dtype=float)
     return float(np.mean(a) / max(float(np.std(a, ddof=1)), 1e-12))

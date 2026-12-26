@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""FigS12 data preparation (tables only, zero matplotlib imports).
+"""Prepare Supplementary Figure 12 data tables for kinase inhibitor organ toxicity and donor reproducibility.
 
-Reads all 8 active FigS12 SSOT tables via fs.table() (plus staged verified 83-drug OwnSite
-profiles) and writes cohesive Ref_Fig1/Fig2-palette supplementary tables.
+Integrates cross-donor normal atlas correlations, 83-drug seven-organ signaling cascades, leave-one-target-family-out jackknife matrices, within-indication toxicity comparisons, and FAERS or SIDER pharmacovigilance readouts with an hERG negative control. These tables assess whether predicted normal-cell kinase inhibition anticipates on-target clinical adverse events across drug families.
 """
 from __future__ import annotations
 
@@ -19,7 +18,7 @@ from scipy import stats
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 DATA_DIR = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -35,7 +34,7 @@ COL_SLATE = "#64748B"
 COL_MUTED = "#94A3B8"
 COL_LIGHT = "#CBD5E1"
 
-# Load all 8 active FigS12 SSOT tables (dupS = 0)
+# Load FigS12 tables via fs.table()
 t_herg = fs.table("FigS15ab_Readout_hERG")
 t_clean = fs.table("FigS5ab_Toxicity_Clean")
 t_fam8 = fs.table("FigS15c_LOTFO_8Families")
@@ -182,8 +181,7 @@ for tox_k, tox_lbl, is_ont in TOX_ORDER_7:
 pd.DataFrame(c2_rows).to_csv(DATA_DIR / "C2_dual_atlas_db_bubble.tsv", sep="\t", index=False)
 
 # ==============================================================================
-# Panel D1 & D2: 8-Family x 7-Organ Reduced-Pool Matrix (Printed Values, Zero row_badge_color)
-# + Clean 7-Organ Paired Fold Distribution (Sub. RNA vs SCP2000, Zero Teal Legend Bug)
+# Panel D1 & D2: 8-Family x 7-Organ Reduced-Pool Matrix and 7-Organ Paired Fold Distribution
 # ==============================================================================
 FAM_COLS = ["EGFR/HER2", "VEGFR", "ALK/MET", "BCR-ABL", "BTK", "JAK", "CDK4/6", "BRAF/MEK"]
 FAM_DISP_SHORT = {
@@ -218,7 +216,7 @@ for tox_k, tox_sh, is_ont in TOX_MAT_7:
 pd.DataFrame(d1_rows).to_csv(DATA_DIR / "D1_jackknife_8families.tsv", sep="\t", index=False)
 on6_f8_mean = float(t_fam8[t_fam8["toxicity_en"].isin([k for k, _, io in TOX_MAT_7 if io])]["LOTFO_ReducedPool_PredPhospho_AUROC"].mean())
 meta["data/D1_jackknife_8families.tsv"] = {
-    "subtitle": f"7-family pool AUROC (6-organ mean {on6_f8_mean:.3f})",
+    "subtitle": "7-family pool AUROC",
 }
 
 # Panel D2 & D3: 8-Family LOTFO Non-Negative [0, 100] Ridgelines + Pooled On-Target Macro ROC

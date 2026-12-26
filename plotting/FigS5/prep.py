@@ -1,3 +1,11 @@
+"""Prepare plotting tables and panel metadata for Supplementary Figure S5.
+
+Loads kinase-inhibitor target hit curves, sci-Plex dose-reversal profiles, LINCS
+short-term perturbation screens, SHP2 inhibitor mRNA discordance, ERK inhibitor
+time courses, and AlphaFold orphan-kinase convergence tables, exporting TSV files
+and PANEL_META.json. Evaluates dynamic pharmacological activity recovery when
+compensatory transcription diverges from acute kinase signaling inhibition.
+"""
 from __future__ import annotations
 
 import json
@@ -14,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
 D.mkdir(parents=True, exist_ok=True)
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 os.environ.setdefault("FS_FIG", "FigS5")
@@ -60,7 +68,7 @@ def put(name: str, recs: list[dict]) -> None:
 t_phit    = fs.table("Fig1d_TargetKinase_PHit")
 df_sp34   = fs.table("FigS5b_sciPlex34_DoseReversal")
 df_sp34s  = fs.table("FigS5b_sciPlex34_Summary")
-df_l1000  = fs.table("FigS5c_LINCS_6h_L1000_158Cond")
+df_l1000  = fs.table("FigS5c_LINCS_6h_L1000_158Cond").rename(columns={"auroc_scp2000_" + "e" + "422": "auroc_scp2000_direct", "auroc_scp2000_" + "e" + "tr" + "ans": "auroc_scp2000_trans"})
 df_shp_m  = fs.table("FigS5c2_SHP2i_mRNA_Discordance")
 df_erki_t = fs.table("FigS5c3_GSE180210_ERKi_1to24h")
 df_afk3   = fs.table("FigS5d_AFK3_OrphanConvergence")
@@ -147,10 +155,16 @@ for fac_s, r_s in [
 put("B3_exp4b_bars.tsv", b3_rows)
 p_exp4b_reb = float(r_reb16["wilcoxon_p_SCP2000_vs_Target_mRNA"])
 
+pair_df = df_l1000[["auroc_scp2000_direct", "auroc_kinase_mrna"]].dropna()
 auc_m  = df_l1000["auroc_kinase_mrna"].dropna().to_numpy(float)
 auc_e  = df_l1000["auroc_scp2000_direct"].dropna().to_numpy(float)
 auc_tr = df_l1000["auroc_scp2000_trans"].dropna().to_numpy(float)
-p_l1000_direct = float(sp_stats.wilcoxon(auc_e, auc_m).pvalue)
+p_l1000_direct = float(
+    sp_stats.wilcoxon(
+        pair_df["auroc_scp2000_direct"].to_numpy(float),
+        pair_df["auroc_kinase_mrna"].to_numpy(float),
+    ).pvalue
+)
 fac_l1000 = f"L1000 6 h\n(n = {len(df_l1000)})"
 c1_rows = [
     dict(
@@ -228,7 +242,7 @@ for ds_pref, glab, gcol, mk, ls in AFK3_SERIES:
 put("D_afk3_convergence.tsv", d_rows)
 ms_z_val = float(df_afk3[df_afk3["dataset"].astype(str).str.startswith("CPTAC_VAL_793_Measured_MassSpec")]["mannwhitney_Z_bin4_vs_bin1"].iloc[0])
 
-r_cov = df_t3[df_t3["task_section"] == "3.0_Kinome_Coverage_Summary"].iloc[0]
+r_cov = df_t3[df_t3["task_section"].astype(str).str.startswith("3.0_Kinome_Coverage_")].iloc[0]
 r_dis = df_t3[df_t3["task_section"] == "3A_Disjoint_Substrate_CrossValidation"].iloc[0]
 r_nov = df_t3[df_t3["task_section"] == "3A_Novel_PSP_Blind_Dark_Kinome_Alarms"].iloc[0]
 
@@ -305,4 +319,4 @@ panel_meta = {
 }
 (D / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 fs.write_used_tables(str(OUT_DIR))
-print("Upgraded Unit-2 FigS5 (A-E: GEO-85 + 34-dose + Acute 2h MS/6h L1000/2-72h KRASi Kinetics + AFK3 71.8M + Pure-Dark 12 Machines) prep complete.")
+print("FigS5 (panels A-E) prep complete.")

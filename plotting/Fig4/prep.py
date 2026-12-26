@@ -1,3 +1,4 @@
+"""Prepares Figure 4 tabular inputs and panel metadata from archived single-cell, spatial, and survival evaluation tables. Aggregates QuRIE single-cell phosphoproteomics, Visium CytAssist glioblastoma and vascular colocalization metrics, GeoMx spatial zones, bulk proteomics validation, spatial ecotype Cox models, tumor-interface kinase heatmaps, and TCGA survival contrasts to map spatial signaling heterogeneity and prognostic associations."""
 from __future__ import annotations
 
 import json
@@ -12,13 +13,50 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 D = HERE / "data"
-OUT = Path(os.environ.get("FS_OUT_DIR", HERE / "out"))
+OUT = Path(os.environ.get("FS_OUT_DIR", "").strip() or (HERE / "out"))
 D.mkdir(parents=True, exist_ok=True)
 OUT.mkdir(parents=True, exist_ok=True)
 
 os.environ["FS_FIG"] = "Fig4"
 sys.path.insert(0, str(HERE.parent / "_lib"))
 import fs_tokens as fs
+
+
+def _resolve_state_table(filename: str) -> Path:
+    """Resolve a Fig4 single-cell state table across Fig4/data and Source Data roots."""
+    local = D / filename
+    if local.is_file():
+        return local
+    stem = Path(filename).stem
+    resolved_reg = fs._resolve_registered_data_file(
+        filename,
+        fs._resolve_panels_tsv(),
+        figure="Fig4",
+        data_filename=filename,
+        panel_id=stem,
+    )
+    if resolved_reg.is_file():
+        return resolved_reg
+    roots: list[Path] = []
+    for env_key in ("SCP2000_SOURCE_DATA_ROOT", "FS_PANELS_ROOT", "REPRO_DATA_DIR", "SCP2000_DATA_ROOT"):
+        raw_v = os.path.expandvars(os.environ.get(env_key, "").strip())
+        if raw_v:
+            roots.append(Path(raw_v).expanduser().resolve())
+    roots.extend([HERE.parents[1].resolve(), Path.cwd().resolve()])
+    cand_names = (filename, f"Fig4_{filename}", f"Fig4_A_{filename}", f"Fig4a_{filename}")
+    for rt in roots:
+        for sub in (rt / "curated_panels", rt / "Fig4" / "data", rt / "figures" / "Fig4" / "data", rt):
+            if not sub.is_dir():
+                continue
+            for nm in cand_names:
+                cand = sub / nm
+                if cand.is_file():
+                    return cand
+    raise FileNotFoundError(
+        f"Missing required Fig4 state table {filename!r}. "
+        "Unpack the Source Data archive and set SCP2000_SOURCE_DATA_ROOT "
+        f"(or place {filename} in {D})."
+    )
 
 
 def hx(code: str) -> str:
@@ -74,12 +112,7 @@ def main():
     t_l_hot = fs.table("Fig4l_HotTumors_3901_SBCS_Patients")
     t_n_cox = fs.table("Fig4n_TCGA_8038_Boundary_Cox")
 
-    if any(not (D / f).exists() for f in ("A_phospho_states.tsv", "A_cohort_scores.tsv")):
-        _csm = HERE / "compute_state_map.py"
-        if not _csm.is_file():
-            raise FileNotFoundError("Missing A_phospho_states.tsv / A_cohort_scores.tsv; unpack Source Data archive first.")
-        subprocess.run([sys.executable, str(_csm)], check=True)
-    u = pd.read_csv(D / "A_phospho_states.tsv", sep="\t")
+    u = pd.read_csv(_resolve_state_table("A_phospho_states.tsv"), sep="\t")
     if not (u.state_id.is_unique and len(u) == 14936 and u.dataset_key.nunique() == 297):
         raise ValueError('u.state_id.is_unique and len(u) == 14936 and u.dataset_key.nunique() == 297')
     ct = u.cell_type.str.lower().fillna("")
@@ -102,7 +135,7 @@ def main():
     }
     u["color"] = u.subclass.map(colors)
     u["show_label"] = 0
-    mapped = pd.read_csv(D / "A1_Y_total_cosine_map.tsv", sep="\t").set_index("state_id")
+    mapped = pd.read_csv(_resolve_state_table("A1_Y_total_cosine_map.tsv"), sep="\t").set_index("state_id")
     if not (mapped.index.is_unique and set(mapped.index) == set(u.state_id)):
         raise ValueError('mapped.index.is_unique and set(mapped.index) == set(u.state_id)')
     mapped = mapped.loc[u.state_id]
@@ -114,7 +147,7 @@ def main():
         raise ValueError('np.isfinite(u[["x", "y", "leiden"]].to_numpy()).all()')
     u.sample(n=len(u), random_state=42).sort_values("subclass", key=lambda c: c.ne("Other").astype(int), kind="stable").to_csv(D / "A1_phospho_umap.tsv", sep="\t", index=False)
 
-    cohort = pd.read_csv(D / "A_cohort_scores.tsv", sep="\t")
+    cohort = pd.read_csv(_resolve_state_table("A_cohort_scores.tsv"), sep="\t")
     distribution = []
     for lin, group in zip(["T/NK Lineage", "Myeloid Lineage", "Stromal Lineage", "Vascular/Stromal"], ["T/NK", "Myeloid", "Stromal", "Identity"]):
         w = t_a_win[t_a_win.lineage == lin].iloc[0]
@@ -139,8 +172,8 @@ def main():
     ab["color"] = hx("3461AC")
     for e in ["p-Erk1/2", "p-S6", "p-Akt", "p-p38"]:
         ab.loc[ab.epitope == e, "color"] = hx("DA3D54")
-    if not (len(ab) == 12 and (ab.y > ab.x).sum() == 11, f"Expected 11/12, got {(ab.y > ab.x).sum()}/{len(ab)}"):
-        raise ValueError('len(ab) == 12 and (ab.y > ab.x).sum() == 11, f"Expected 11/12, got {(ab.y > ab.x).sum()}/{len(ab)}"')
+    if not (len(ab) == 12 and (ab.y > ab.x).sum() == 11):
+        raise AssertionError(f"Expected 11/12, got {(ab.y > ab.x).sum()}/{len(ab)}")
     ab.to_csv(D / "A3_QuRIE.tsv", sep="\t", index=False)
 
     gbm_sum = pd.DataFrame([{

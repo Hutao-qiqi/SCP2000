@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare high-density, multi-master, multi-hue tables and PANEL_META.json for Figure S19 strictly via fs.table."""
+"""Prepare Supplementary Figure 19 data tables for severe cutaneous drug reactions and kinase inhibitor screens.
+
+Processes five-cohort metadata, JAK mRNA versus predicted activity bars, a 24-site by 10-contrast matrix, six-cohort severity gradients, proteomics and spatial proteomics comparisons, and Tahoe or sciPlex3 drug-reversal rankings. These analyses test whether predicted phosphorylation resolves JAK-STAT and necroptotic signaling across severe skin reactions.
+"""
 from __future__ import annotations
 
 import json
@@ -15,7 +18,7 @@ os.environ.setdefault("FS_FIG", "FigS19")
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 D.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -107,7 +110,7 @@ meta["data/B_jak_bars.tsv"] = {"title": ""}
 meta["data/B_ici_bars.tsv"] = {}
 
 # ==============================================================================
-# Panel C: Full-Row Hero Matrix — All 24 Canonical Sites x 10 Clinical Contrasts (4-Pathway Header Ribbon)
+# Panel C: Full-row matrix of 24 canonical sites x 10 clinical contrasts (4-pathway header ribbon)
 # ==============================================================================
 SITES_24 = [
     "JAK1:Y568", "JAK2:Y570", "TYK2:Y292",

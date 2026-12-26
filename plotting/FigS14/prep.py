@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
-"""FigS14 data preparation (tables only, zero matplotlib imports).
+"""Prepare Supplementary Figure 14 data tables for cross-species conservation and murine perturbation benchmarks.
 
-Reads all 13 active FigS14 SSOT tables exclusively via fs.table() (Tri-omics/Human biopsy MS,
-Mouse organ-tox survival, and Novartis PDX 31 host weight-loss are plotted in Fig5; zero
-cross-figure duplication; zero silent 0.0 / 0.5 imputation fallbacks; genuinely computed
-substrate-based KSEA constitutive housekeeping kinases SRPK1 & CSNK1G1 across all 42 timepoints),
-and writes panels A–H (8 lettered panels / 9 subplots).
+Compiles human-mouse signaling program conservation forests, 50-cohort in vivo drug and knockout benchmarks, renal injury time-course trajectories with housekeeping controls, 12-arm vehicle-controlled reversals, and AlphaFold-aligned mouse stimulation tables. These outputs test evolutionary conservation and in vivo perturbation sensitivity of predicted kinase signaling across organs.
 """
 from __future__ import annotations
 
@@ -21,7 +17,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 DATA_DIR = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -54,7 +50,7 @@ def _fmt_p(pv: float) -> str:
     return f"{pv:.3f}"
 
 
-# Load all 13 active FigS14 SSOT tables exclusively via fs.table() (dupS = 0, bypass = 0)
+# Load FigS14 tables via fs.table()
 t_ctrl1 = fs.table("FigS16ef_Controls_Bifurc")
 t_ctrl2 = fs.table("FigS6ef_Bifurc_ModelAlign")
 t_bif1 = fs.table("FigS16f_Kidney_Bifurc")

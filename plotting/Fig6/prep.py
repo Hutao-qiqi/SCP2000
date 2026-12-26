@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Fig 6 (Round 3 — Visual Diversity & Patient-Level Restoration, 5-row A-K) data prep.
-100% SSOT via fs.table(); zero hardcoded numbers, zero synthetic data, zero bypass reads.
-"""
+"""Prepares Figure 6 data tables from archived clinical evaluation sources across renal cell carcinoma and breast cancer cohorts. Computes Kaplan-Meier survival curves, Cox treatment-interaction hazard ratios, RECIST response stacks, I-SPY2 multi-arm response and mutual-information benchmarks, multi-omics validation matrices, and immunohistochemistry summaries to evaluate treatment-stratification performance of inferred phosphorylation states across randomized trials."""
 from __future__ import annotations
 
 import math
 import os
+import shutil
 import sys
 from pathlib import Path
 import numpy as np
@@ -16,7 +15,7 @@ FS_ROOT = HERE.parent.parent
 STUDIO = FS_ROOT
 FIG_DIR = HERE
 DATA_DIR = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 os.environ.setdefault("FS_FIG", "Fig6")
 if str(HERE.parent / "_lib") not in sys.path:
@@ -24,6 +23,7 @@ if str(HERE.parent / "_lib") not in sys.path:
 import fs_tokens as fs
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 os.environ["FS_FIG"] = "Fig6"
+fs.apply(out_dir=str(OUT_DIR))
 
 # Semantic color palette
 C_RED = "#D11F43"       # Combination / pCR / SCP2000 / CF6-high / Nivolumab
@@ -129,7 +129,7 @@ def fmt_p(p: float) -> str:
 
 
 # ------------------------------------------------------------------------------
-# Load locked SSOT tables (strictly via fs.table)
+# Load Fig6 tables via fs.table
 # ------------------------------------------------------------------------------
 t_hero5k = fs.table("Fig6a_Hero_JAVELIN_726x5Kinase")
 t_jav_pt = fs.table("Fig6a_JAVELIN_726_Patients")
@@ -200,6 +200,37 @@ b_meta = pd.DataFrame({
 })
 b_meta.to_csv(DATA_DIR / "B_javelin_726_meta.tsv", sep="\t", index=False)
 
+# Panel B left sub-panel: treatment-interaction log2(HR) across the 5 component kinases + combined score
+from fast_stratified_cox import fit_stratified_cox_fast as _fit_cox_b
+_ln2 = math.log(2.0)
+_t_jav = jav["pfs_months"].to_numpy(float)
+_e_jav = jav["pfs_event"].to_numpy(int)
+_a_jav = jav["arm_indicator"].to_numpy(float)
+b_comp_rows = []
+for _lbl_k, _col_k, _col_hex, _is_dia in [
+    ("LCK",               "LCK_ownsite_mean",   C_RED,  0),
+    ("IRAK1",             "IRAK1_ownsite_mean", C_RED,  0),
+    ("RIPK2",             "RIPK2_ownsite_mean", C_RED,  0),
+    ("KDR",               "KDR_ownsite_mean",   C_TEAL, 0),
+    ("FLT1",              "FLT1_ownsite_mean",  C_TEAL, 0),
+    ("Five-kinase score", "score_5k",           C_RED,  1),
+]:
+    _z_k = zscore_1d(jav[_col_k].to_numpy(float))
+    _ok = np.isfinite(_t_jav) & np.isfinite(_e_jav) & np.isfinite(_a_jav) & np.isfinite(_z_k)
+    _X_k = np.column_stack([_a_jav[_ok], _z_k[_ok], _z_k[_ok] * _a_jav[_ok]])
+    _res_k = _fit_cox_b(_t_jav[_ok], _e_jav[_ok], _X_k, l2_reg=1e-6, compute_cindex=False)
+    _beta_k = float(_res_k["beta"][2])
+    _se_k = float(_res_k["se"][2])
+    b_comp_rows.append(dict(
+        label=_lbl_k,
+        log2_hr=round(_beta_k / _ln2, 4),
+        lo=round((_beta_k - 1.959964 * _se_k) / _ln2, 4),
+        hi=round((_beta_k + 1.959964 * _se_k) / _ln2, 4),
+        color=_col_hex,
+        is_diamond=_is_dia,
+    ))
+pd.DataFrame(b_comp_rows).to_csv(DATA_DIR / "B_kinase_components.tsv", sep="\t", index=False)
+
 
 # ==============================================================================
 # PANEL C — 2x2 Cross-Trial PFS KM Matrix (JAVELIN 5-fold OOF + IMmotion150)
@@ -224,12 +255,13 @@ for trial_nm, sub_df, arm_c, t_c, e_c, strat_nm, hr_v, p_v, tmax in [
     ("IMmotion150",       imm_lo, "arm_ind",       "time_months", "event",    "Low score",  hr_i_lo, p_i_lo, 24.0),
 ]:
     n_tot = len(sub_df)
+    fac_c = f"{trial_nm} - {strat_nm}"
     for av, g_nm, g_col in [(1, "Combination", C_RED), (0, "Sunitinib", C_BLUE)]:
         sa = sub_df[sub_df[arm_c] == av]
         ts, sv, lo, hi, cens = km_curve(sa[t_c].to_numpy(float), sa[e_c].to_numpy(int))
         for ti, si, li, hii in zip(ts, sv, lo, hi):
             c_rows.append(dict(
-                trial=trial_nm, stratum=strat_nm, group=g_nm, color=g_col,
+                facet=fac_c, trial=trial_nm, stratum=strat_nm, group=g_nm, color=g_col,
                 time=round(float(ti), 4), surv=round(float(si), 4),
                 surv_ci_lo=round(float(li), 4), surv_ci_hi=round(float(hii), 4),
                 is_cens=0, n_stratum=n_tot, cohort_cox_hr=round(hr_v, 3), cohort_logrank_p_str=fmt_p(p_v), tmax=tmax,
@@ -238,7 +270,7 @@ for trial_nm, sub_df, arm_c, t_c, e_c, strat_nm, hr_v, p_v, tmax in [
             idx = int(np.searchsorted(ts, ct, side="right")) - 1
             idx = max(0, min(idx, len(sv) - 1))
             c_rows.append(dict(
-                trial=trial_nm, stratum=strat_nm, group=g_nm, color=g_col,
+                facet=fac_c, trial=trial_nm, stratum=strat_nm, group=g_nm, color=g_col,
                 time=round(float(ct), 4), surv=round(float(sv[idx]), 4),
                 surv_ci_lo=np.nan, surv_ci_hi=np.nan,
                 is_cens=1, n_stratum=n_tot, cohort_cox_hr=round(hr_v, 3), cohort_logrank_p_str=fmt_p(p_v), tmax=tmax,
@@ -554,12 +586,13 @@ for ifng_lbl, cf6_lbl, ih, ch, h4_key in k_quads:
     hr_v = float(rw_s["value"])
     p_v = float(rw_s["p_val"])
     n_q = int(rw_s["n"])
+    fac_k = f"{ifng_lbl} / {cf6_lbl}"
     for av, g_nm, g_col in [(1, "Nivolumab", C_RED), (0, "Everolimus", C_BLUE)]:
         sa = sub[sub["arm_ind"] == av]
         ts, sv, lo, hi, cens = km_curve(sa["time_months"].to_numpy(float), sa["event"].to_numpy(int))
         for ti, si, li, hii in zip(ts, sv, lo, hi):
             k_rows.append(dict(
-                ifng=ifng_lbl, cf6=cf6_lbl, group=g_nm, color=g_col,
+                facet=fac_k, ifng=ifng_lbl, cf6=cf6_lbl, group=g_nm, color=g_col,
                 time=round(float(ti), 4), surv=round(float(si), 4),
                 surv_ci_lo=round(float(li), 4), surv_ci_hi=round(float(hii), 4),
                 is_cens=0, n_quad=n_q, cohort_cox_hr=round(hr_v, 2), cohort_logrank_p_str=fmt_p(p_v), q_int=round(q_int, 4),
@@ -568,11 +601,44 @@ for ifng_lbl, cf6_lbl, ih, ch, h4_key in k_quads:
             idx = int(np.searchsorted(ts, ct, side="right")) - 1
             idx = max(0, min(idx, len(sv) - 1))
             k_rows.append(dict(
-                ifng=ifng_lbl, cf6=cf6_lbl, group=g_nm, color=g_col,
+                facet=fac_k, ifng=ifng_lbl, cf6=cf6_lbl, group=g_nm, color=g_col,
                 time=round(float(ct), 4), surv=round(float(sv[idx]), 4),
                 surv_ci_lo=np.nan, surv_ci_hi=np.nan,
                 is_cens=1, n_quad=n_q, cohort_cox_hr=round(hr_v, 2), cohort_logrank_p_str=fmt_p(p_v), q_int=round(q_int, 4),
             ))
 pd.DataFrame(k_rows).to_csv(DATA_DIR / "K_checkmate_2x2_km.tsv", sep="\t", index=False)
 
-print("Fig6 Round-3 (Visual Diversity & Patient-Level Restoration) data prep complete!")
+# Stage optional companion 22-factor CF6 screen TSV when unpacked in Source Data roots
+_cf6_dst = DATA_DIR / "I_cf6_22factors_screen.tsv"
+if not _cf6_dst.is_file():
+    _cf6_src = fs._resolve_registered_data_file(
+        "I_cf6_22factors_screen.tsv",
+        fs._resolve_panels_tsv(),
+        figure="Fig6",
+        data_filename="I_cf6_22factors_screen.tsv",
+        panel_id="I_cf6_22factors_screen",
+    )
+    if not _cf6_src.is_file():
+        for _env_k in ("SCP2000_SOURCE_DATA_ROOT", "FS_PANELS_ROOT", "REPRO_DATA_DIR", "SCP2000_DATA_ROOT"):
+            _ev = os.path.expandvars(os.environ.get(_env_k, "").strip())
+            if not _ev:
+                continue
+            _rt = Path(_ev).expanduser().resolve()
+            for _sub in (_rt / "curated_panels", _rt / "Fig6" / "data", _rt / "figures" / "Fig6" / "data", _rt):
+                if not _sub.is_dir():
+                    continue
+                for _nm in ("Fig6_I_I_cf6_22factors_screen.tsv", "Fig6_I_cf6_22factors_screen.tsv", "I_cf6_22factors_screen.tsv"):
+                    _cand = _sub / _nm
+                    if _cand.is_file():
+                        _cf6_src = _cand
+                        break
+                if _cf6_src.is_file():
+                    break
+            if _cf6_src.is_file():
+                break
+    if _cf6_src.is_file() and _cf6_src.resolve() != _cf6_dst.resolve():
+        shutil.copy2(_cf6_src, _cf6_dst)
+
+fs.write_used_tables(str(OUT_DIR))
+
+print("Fig6 prep.py complete.")

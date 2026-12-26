@@ -1,132 +1,31 @@
-import sys; from pathlib import Path as _PathlibPath; _LIB_HERE = str(_PathlibPath(__file__).resolve().parent); (_LIB_HERE not in sys.path) and sys.path.insert(0, _LIB_HERE); import fs_tokens as fs; fs.apply()
 """
-Reusable DataFrame-driven single-panel reference chart functions for SCP2000 Figure Studio.
-Every function accepts a fixed-column pandas DataFrame `df` as first argument and returns `ax`
-(creating a standalone Figure automatically when `ax is None`).
+DataFrame-driven single-panel plotting library for SCP2000 figures. Implements faceted
+genotype violin plots with inner boxplots, P-value annotations, and optional directed
+acyclic graph diagrams for colocalization, and re-exports strip-jitter and timecourse
+helpers from sibling modules. Standardizes panel rendering across genetic,
+transcriptomic, and signaling analyses to ensure consistent visual encoding and
+reproducible figure generation.
 """
-import numpy as np
-import pandas as pd
-import matplotlib
-import matplotlib.pyplot as plt
-import matplotlib.patches as mpatches
-from matplotlib.patches import Rectangle, FancyBboxPatch, Circle, Polygon
-from matplotlib.path import Path
-from matplotlib.colors import LinearSegmentedColormap, to_rgb, to_hex
+import sys
+from pathlib import Path as _PathlibPath
+
+_LIB_HERE = str(_PathlibPath(__file__).resolve().parent)
+if _LIB_HERE not in sys.path:
+    sys.path.insert(0, _LIB_HERE)
+
+import fs_tokens as fs  # noqa: E402
+fs.apply()
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.patches import Rectangle  # noqa: E402
 
 INK = fs.INK
 
-# Standard non-method category palette (generic cell-class fallback colors)
-BRAIN_PALETTE = {
-    "EN": "#1E88C8",
-    "IN": "#1B9E77",
-    "Oligo": "#CFE6A8",
-    "Astro": "#C9AD7E",
-    "OPC": "#FAD643",
-    "Immune": "#D62828",
-    "Micro": "#EE5A45",
-    "Microglia": "#E04E4E",
-    "Endo": "#E8A86B",
-    "Mural": "#C97B9C",
-    "VLMC": "#8E5B88",
-    "SMC": "#5B4A78",
-    "PC": "#B68CB8",
-    "PVM": "#B83B5E",
-}
 
-
-def _ensure_ax(ax=None, figsize=(3.4, 2.8)):
-    if ax is None:
-        fig = plt.figure(figsize=figsize, dpi=300)
-        ax = fig.add_axes([0.16, 0.16, 0.78, 0.74])
-    return ax.figure, ax
-
-
-def _ramp_scp2000(n):
-    """SCP2000 Fig 2b color ramp: light grey -> mint -> sand -> teal -> fs.RED."""
-    stops = ["#DADADA", "#BFDDD0", "#DCC98E", "#4A9AA5"]
-    if n <= 1:
-        return [fs.RED]
-    cmap = LinearSegmentedColormap.from_list("scp2000_ramp", stops)
-    cols = [to_hex(cmap(i / max(1, n - 2))) for i in range(n - 1)]
-    cols.append(fs.RED)
-    return cols
-
-
-# ------------------------------------------------------------------------------
-# 1. SCP2000 Fig 2b unified bar chart (10_bar_grouped / 24_bar_dots)
-#    Fixed columns: facet, method, value (optional: q25, q75, star)
-# ------------------------------------------------------------------------------
-def _draw_break_slashes_ext(ax_bot, ax_top):
-    dx, dy = 0.030, 0.050
-    kw = dict(color="#334155", lw=0.80, clip_on=False, zorder=10)
-    ax_bot.plot([-dx, +dx], [1.0 - dy, 1.0 + dy], transform=ax_bot.transAxes, **kw)
-    ax_top.plot([-dx, +dx], [-dy * 0.42, +dy * 0.42], transform=ax_top.transAxes, **kw)
-
-
-# ------------------------------------------------------------------------------
-# 2. UpSet intersection plot with left set bars & optional dendrogram (38_upset)
-#    Fixed columns: pattern ('&'-joined sets), size (optional: color)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 3. Multi-track regional locus Manhattan + gene model (39_locus_manhattan)
-#    Fixed columns: track, pos_mb, neg_log10_p (optional: pip, label, track_color)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 4. Circos genome-wide cis/trans chord link diagram (40_circos_chord)
-#    Fixed columns: source_chr, source_pos, target_chr, target_pos, label (optional: color, source_label)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 5. Annotated significance bubble matrix (21_bubble_matrix)
-#    Fixed columns: row, col, size_val, color_val (optional: mark, row_group, col_color, right_strip)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 6. Multi-group log/linear scatter with OLS regression & R^2 (16_scatter_regression)
-#    Fixed columns: x, y, group, label (optional: shape_group, color)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 7. Embedding with optional trajectory skeleton / header table / continuous cmap (29_embedding)
-#    Fixed columns: x, y, group_or_val (optional: color)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 8. Multi-facet peak/density profile around x=0 (18_line_ci)
-#    Fixed columns: facet, x, y (optional: color)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 9. Alpha-graded multi-tier stacked barplot (11_stacked_bar)
-#    Fixed columns: category, tier, value (optional: base_color)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 10. Vertical effect-size CI forest + genotype boxplot inset + CPM strip (08_forest)
-#     Fixed columns: item, est, lo, hi, expr (optional: color, shape)
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 11. Multi-class GO enrichment dotplot (26_enrich_dot)
-#     Fixed columns: term, group, fold_enrich, neg_log10_fdr
-# ------------------------------------------------------------------------------
-
-
-# ------------------------------------------------------------------------------
-# 12. Faceted genotype violin + inner boxplot + P-value + optional DAG (03_violin_box)
-#     Fixed columns: facet, genotype, value (optional: p_text)
-# ------------------------------------------------------------------------------
+# Faceted genotype violin + inner boxplot + P-value + optional DAG
+# Fixed columns: facet, genotype, value (optional: p_text)
 def plot_faceted_genotype_violin(
     df: pd.DataFrame,
     ax=None,

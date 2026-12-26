@@ -1,28 +1,10 @@
-"""Three-Layer / Three-Visual-Center (B + E + K) Clinical & Experimental Pharmacology refinement for Fig5 A-L (39 axes, 174 x 225 mm).
-
-- Layer 1 (Row 1, y=0.8..59.4 mm):
-  A (0):       Airy whole-body 7-organ anatomical safety pharmacology roadmap image (borderless callouts + 3-icon flow strip).
-  B1 (1..6):   Visual Center #1 — 83 drugs x 7 normal cell-organ axes (6 on-target diagonal blocks + dashed-separated 7th row
-               Hepatocyte Liver ctrl), explicit legends for ALL 3 top strips (Family, SPL %, FAERS+), 13 representative drugs.
-  B2a (7):     Clinical FDA label exposure-incidence curve (Q1->Q5 mean +- SEM across 468 drug-organ pairs).
-  B2b (8):     Stepped 4-tier FDA clinical incidence boxplots (<10%, 10-25%, 26-45%, >45% -> Spec. Z).
-- Layer 2 (Row 2, y=62.2..107.6 mm):
-  C (9,10):    4,705 PDX mice 2D therapeutic window (lightened #DCE3EC alpha=0.14 size=2.6 background cloud + 2-level KDE contours).
-  D1 (11):     Compact paired boxplots + 83 drug dots (FAERS- vs FAERS+ Gut Z: SCP2000 vs mRNA).
-  D2 (12):     Compact paired boxplots + 31 PDX regimen dots (Safe vs Toxic Host Z: SCP2000 vs mRNA).
-  E1a (13..17):Visual Center #2 (left) — Dual-scale symmetric Sunitinib vs Axitinib 4-kinase stack:
-               Endothelium [0, 12.2] (ticks 0, 6, 12) & Marrow HSPC [0, 2.2] (ticks 0, 1, 2 highlighting prominent crimson RET block).
-  E1b (18..22):Visual Center #2 (right) — Paired FDA clinical label incidence (%) bars (HTN vs Myelo. for Sunitinib vs Axitinib).
-  E2 (23):     Wide vertical pharmacology bar-dot cardiotoxicity assay (Erl, Tra, Sun, cKO, Sor, Osi).
-  F (24):      Uncluttered Phase III TKI + ICI vs monotherapy 3-organ regression curves (zero muddy CI overlap, filled Combo vs open Mono).
-- Layer 3 (Row 3, y=110.8..155.6 mm & Row 4, y=159.0..223.8 mm):
-  G (25):      Murine acute dosing + 7,891 blind-measured MS phosphosites calibration.
-  H (26,27):   True uniform 32-drug negative-feedback rebound quadrant (Drug ⊣ Kinase ⊣ mRNA ↑).
-  I (28,29):   Tightened mouse-to-human clinical biopsy MS bridge (liver, colon, kidney icons + *** significance, zero white cavern).
-  J (30..34):  17-kinase x 36-timepoint chronological matrix (softer [-0.58, 0.58] saturation) with 5 left modules & 2x2 legend.
-  K (35,36):   Visual Center #3 (Half-Page Hero, x=59.4..139.4 mm!) — Renal IRI Day 0-14 dual bifurcation curves with true across-mouse
-               mean +- SEM ribbons + individual per-mouse biological replicate points + Day 3->14 pre-scar fate-divergence window.
-  L (37,38):   Compact dual paired boxplots + 16 connecting trajectories across 8 reversal arms (**) and 8 fibrosis cohorts (*).
+"""
+Layout and panel refinement module for Figure 5 on-target and off-target toxicity
+analyses across 39 axes. Arranges whole-body safety diagrams, 83-drug organ-axis
+profiles, FDA clinical incidence curves, PDX therapeutic windows, murine acute-dosing
+mass spectrometry calibrations, renal injury trajectories, and fibrosis reversals. Links
+kinase-level phosphorylation burden across cell types to translational adverse-event
+severity and reversibility.
 """
 from __future__ import annotations
 
@@ -46,10 +28,10 @@ GEMSTONE_DIV_CMAP = LinearSegmentedColormap.from_list(
     N=256,
 )
 
-FIG5_DATA_FALLBACK = Path("./external_data/experiments/figure_studio/figures/Fig5/data")
+FIG5_DATA_FALLBACK = Path(__file__).resolve().parents[1] / "Fig5" / "data"
 
 
-def _b(fig, ax, x: float, y: float, r: float, b: float):
+def _place_ax_mm(fig, ax, x: float, y: float, r: float, b: float):
     """Dynamic millimeter box placement respecting actual page size (174 x 225 mm)."""
     W = fig.get_figwidth() * 25.4
     H = fig.get_figheight() * 25.4
@@ -117,7 +99,7 @@ def _fit_group_regressions(ax_s, df_s: pd.DataFrame, ls_cycle=("-", "--", "-."),
 
 
 def refine(fig, table_root):
-    if os.environ.get("FS_FIG", "Fig5") != "Fig5":
+    if (os.environ.get("FS_FIG", "").strip() or "Fig5") != "Fig5":
         return
     a = list(fig.axes)
     if len(a) < 39:
@@ -127,11 +109,11 @@ def refine(fig, table_root):
     H = fig.get_figheight() * 25.4
 
     # ==========================================================================
-    # LAYER 1 (Row 1, y=0.8..59.4 mm): Panel A (0) + Panel B [Visual Center #1] (1..8)
+    # Row 1 (y=0.8..59.4 mm): Panel A (0) + Panel B (1..8)
     # ==========================================================================
-    _b(fig, a[0], 0.8, 0.7, 45.3, 59.3)
+    _place_ax_mm(fig, a[0], 0.8, 0.7, 45.3, 59.3)
 
-    _b(fig, a[1], 51.8, 0.65, 112.5, 2.95)
+    _place_ax_mm(fig, a[1], 51.8, 0.65, 112.5, 2.95)
     lg_b1 = a[1].get_legend()
     if lg_b1 is not None:
         txs_b1 = [t.get_text() for t in lg_b1.get_texts()]
@@ -159,11 +141,11 @@ def refine(fig, table_root):
     _add_hbar(fig, 115.6, 2.65, 13.4, 1.08, GEMSTONE_DIV_CMAP, -1.75, 1.75, "Spec. Z",
               [-1.75, 0.0, 1.75], ["−1.8", "0", "+1.8"])
 
-    _b(fig, a[4], 74.4,  5.95, 129.6,  7.08)    # Family
-    _b(fig, a[3], 74.4,  8.15, 129.6,  9.28)    # SPL %
-    _b(fig, a[2], 74.4, 10.35, 129.6, 11.48)    # FAERS+
-    _b(fig, a[6], 71.5, 13.55,  73.9, 42.65)
-    _b(fig, a[5], 74.4, 13.55, 129.6, 42.65)
+    _place_ax_mm(fig, a[4], 74.4,  5.95, 129.6,  7.08)    # Family
+    _place_ax_mm(fig, a[3], 74.4,  8.15, 129.6,  9.28)    # SPL %
+    _place_ax_mm(fig, a[2], 74.4, 10.35, 129.6, 11.48)    # FAERS+
+    _place_ax_mm(fig, a[6], 71.5, 13.55,  73.9, 42.65)
+    _place_ax_mm(fig, a[5], 74.4, 13.55, 129.6, 42.65)
 
     for t_mb1 in list(a[6].texts):
         t_mb1.remove()
@@ -218,7 +200,7 @@ def refine(fig, table_root):
                       fontsize=6.5, color="#1E293B", clip_on=False, zorder=5.5)
 
     # B2a (a[7]): Clinical FDA SPL Exposure-Incidence Curve
-    _b(fig, a[7], 141.2, 3.5, 172.2, 23.4)
+    _place_ax_mm(fig, a[7], 141.2, 3.5, 172.2, 23.4)
     a[7].set_xlim(-0.35, 4.35)
     a[7].set_yticks([12, 24, 36])
     a[7].set_yticklabels(["12", "24", "36"], fontsize=6.5)
@@ -239,7 +221,7 @@ def refine(fig, table_root):
         )
 
     # B2b (a[8]): Stepped 4-tier FDA clinical incidence boxplots
-    _b(fig, a[8], 141.2, 33.4, 172.2, 54.0)
+    _place_ax_mm(fig, a[8], 141.2, 33.4, 172.2, 54.0)
     lg_8 = a[8].get_legend()
     if lg_8 is not None:
         lg_8.remove()
@@ -256,10 +238,9 @@ def refine(fig, table_root):
         rb.set_edgecolor(ec_s)
 
     # ==========================================================================
-    # LAYER 2 (Row 2, y=62.2..107.6 mm):
-    #   C (9,10), D (11,12), E [Visual Center #2] (13..23), F (24)
+    # Row 2 (y=62.2..107.6 mm): C (9,10), D (11,12), E (13..23), F (24)
     # ==========================================================================
-    _b(fig, a[9], 3.8, 61.8, 35.8, 64.6)
+    _place_ax_mm(fig, a[9], 3.8, 61.8, 35.8, 64.6)
     a[9].clear()
     a[9].axis("off")
     a[9].legend(
@@ -270,7 +251,7 @@ def refine(fig, table_root):
         loc="center left", ncol=2, frameon=False, fontsize=6.5,
         handlelength=0.55, handletextpad=0.14, columnspacing=0.30, borderaxespad=0.0,
     )
-    _b(fig, a[10], 9.6, 67.2, 36.2, 100.8)
+    _place_ax_mm(fig, a[10], 9.6, 67.2, 36.2, 100.8)
     a[10].yaxis.labelpad = 0.9
     a[10].xaxis.labelpad = 0.9
     for col_c in a[10].collections:
@@ -303,8 +284,8 @@ def refine(fig, table_root):
                 except Exception:
                     pass
 
-    # Panel D1 (a[11]) & D2 (a[12]): Compact blind-spot paired boxplots freeing ~18 mm for Panel E!
-    _b(fig, a[11], 46.0, 66.2, 65.8, 78.4)
+    # Panel D1 (a[11]) & D2 (a[12]): Compact blind-spot paired boxplots
+    _place_ax_mm(fig, a[11], 46.0, 66.2, 65.8, 78.4)
     a[11].yaxis.labelpad = 0.7
     a[11].tick_params(axis="x", pad=0.5, labelsize=6.5)
     a[11].set_xticklabels(["SCP2000", "mRNA"], rotation=0, fontsize=6.5)
@@ -344,7 +325,7 @@ def refine(fig, table_root):
         a[11].plot([-0.18, -0.18, 0.18, 0.18], [2.16, 2.45, 2.45, 2.16], color="#8B1E2D", lw=0.55, zorder=5.0)
         a[11].text(0.0, 2.48, _st_d1, ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#8B1E2D")
 
-    _b(fig, a[12], 46.0, 89.2, 65.8, 101.4)
+    _place_ax_mm(fig, a[12], 46.0, 89.2, 65.8, 101.4)
     a[12].yaxis.labelpad = 0.7
     a[12].tick_params(axis="x", pad=0.5, labelsize=6.5)
     a[12].set_xticklabels(["SCP2000", "mRNA"], rotation=0, fontsize=6.5)
@@ -362,8 +343,8 @@ def refine(fig, table_root):
         a[12].text(0.0, 2.74, _st_d2, ha="center", va="bottom", fontsize=6.5, fontweight="bold", color="#8B1E2D")
 
     # ==========================================================================
-    # Panel E [Visual Center #2, x=68.4..133.2 mm, w=64.8 mm]:
-    #   E1a (13..17): Endoth. [0, 12.2] + Marrow HSPC [0, 2.2] (explicit 0,1,2 ticks so RET 1.23 jumps off page!)
+    # Panel E (x=68.4..133.2 mm, w=64.8 mm):
+    #   E1a (13..17): Endoth. [0, 12.2] + Marrow HSPC [0, 2.2] (explicit 0, 1, 2 ticks)
     #   E1b (18..22): Paired FDA clinical label incidence (%) across HTN & Myelo. (Sunitinib vs Axitinib)
     #   E2  (23):     Wide murine in vivo cardiomyocyte survival-kinase shift (Erl, Tra, Sun, cKO, Sor, Osi)
     # ==========================================================================
@@ -375,7 +356,7 @@ def refine(fig, table_root):
             t_hdr.set_fontsize(6.5)
 
     # 3-stratum target legend above E1a: Row 1 [VEGFR, PDGFRB/KIT], Row 2 [+PDGFRA/FLT3/RET]
-    _b(fig, a[17], 72.0, 60.0, 113.5, 64.8)
+    _place_ax_mm(fig, a[17], 72.0, 60.0, 113.5, 64.8)
     lg_e1 = a[17].get_legend()
     if lg_e1 is not None:
         txs_e1 = [t.get_text() for t in lg_e1.get_texts()]
@@ -389,10 +370,10 @@ def refine(fig, table_root):
             labelspacing=0.10, borderaxespad=0.0,
         )
 
-    _b(fig, a[13], 75.2, 65.5,  85.2, 67.3)
-    _b(fig, a[14], 75.2, 67.6,  85.2, 81.8)
-    _b(fig, a[15], 89.8, 65.5,  99.8, 67.3)
-    _b(fig, a[16], 89.8, 67.6,  99.8, 81.8)
+    _place_ax_mm(fig, a[13], 75.2, 65.5,  85.2, 67.3)
+    _place_ax_mm(fig, a[14], 75.2, 67.6,  85.2, 81.8)
+    _place_ax_mm(fig, a[15], 89.8, 65.5,  99.8, 67.3)
+    _place_ax_mm(fig, a[16], 89.8, 67.6,  99.8, 81.8)
 
     a[14].set_ylim(0.0, 12.2)
     a[14].set_yticks([0, 6, 12])
@@ -413,7 +394,7 @@ def refine(fig, table_root):
     ax_ediv.plot([0.5, 0.5], [0.0, 1.0], color="#CBD5E1", lw=0.55, ls=":")
 
     # 2-drug stacked legend above E1b (Sunitinib / Axitinib) aligned neatly on the right
-    _b(fig, a[22], 116.5, 60.0, 133.4, 64.8)
+    _place_ax_mm(fig, a[22], 116.5, 60.0, 133.4, 64.8)
     lg_e1b = a[22].get_legend()
     if lg_e1b is not None:
         txs_e1b = [t.get_text() for t in lg_e1b.get_texts()]
@@ -423,10 +404,10 @@ def refine(fig, table_root):
             fontsize=6.5, handlelength=0.52, handletextpad=0.14, labelspacing=0.10, borderaxespad=0.0,
         )
 
-    _b(fig, a[18], 110.2, 65.5, 120.2, 67.3)
-    _b(fig, a[19], 110.2, 67.6, 120.2, 81.8)
-    _b(fig, a[20], 122.2, 65.5, 132.2, 67.3)
-    _b(fig, a[21], 122.2, 67.6, 132.2, 81.8)
+    _place_ax_mm(fig, a[18], 110.2, 65.5, 120.2, 67.3)
+    _place_ax_mm(fig, a[19], 110.2, 67.6, 120.2, 81.8)
+    _place_ax_mm(fig, a[20], 122.2, 65.5, 132.2, 67.3)
+    _place_ax_mm(fig, a[21], 122.2, 67.6, 132.2, 81.8)
 
     a[19].set_ylim(0.0, 88.0)
     a[19].set_yticks([0, 40, 80])
@@ -438,8 +419,8 @@ def refine(fig, table_root):
     a[19].tick_params(axis="x", pad=0.7, labelsize=6.5)
     a[21].tick_params(axis="x", pad=0.7, labelsize=6.5)
 
-    # Panel E2 (a[23]): Wide murine in vivo cardiomyocyte survival-kinase collapse spanning full width of E1!
-    _b(fig, a[23], 75.2, 88.4, 132.2, 100.8)
+    # Panel E2 (a[23]): Murine in vivo cardiomyocyte survival-kinase shift spanning width of E1
+    _place_ax_mm(fig, a[23], 75.2, 88.4, 132.2, 100.8)
     a[23].axhline(0.0, color="#94A3B8", lw=0.55, ls="--", zorder=1.2)
     a[23].set_ylim(-0.52, 0.25)
     a[23].set_yticks([-0.4, 0.0, 0.2])
@@ -477,8 +458,8 @@ def refine(fig, table_root):
                     a[23].text(float(gi_e), 0.03, _st_e, ha="center", va="bottom",
                                fontsize=6.5, fontweight="bold", color="#8B1E2D", zorder=5.0)
 
-    # Panel F (a[24]): Uncluttered Phase III TKI + ICI vs Monotherapy 3-Organ Curves (ZERO muddy CI shading!)
-    _b(fig, a[24], 143.4, 67.6, 172.0, 100.8)
+    # Panel F (a[24]): Phase III TKI + ICI vs monotherapy 3-organ regression curves
+    _place_ax_mm(fig, a[24], 143.4, 67.6, 172.0, 100.8)
     a[24].yaxis.labelpad = 0.8
     a[24].xaxis.labelpad = 0.8
     a[24].plot([0.0, 0.0], [-2.0, 79.0], color="#94A3B8", lw=0.55, ls="--", zorder=1.2)
@@ -494,7 +475,7 @@ def refine(fig, table_root):
     p_f = _resolve_tsv(table_root, "F_tki_ici_phase3_curve.tsv")
     if p_f.is_file():
         df_f = pd.read_csv(p_f, sep="\t")
-        # Crisp regression lines without overlapping muddy CI ribbons
+        # Regression lines without overlapping CI ribbons
         _fit_group_regressions(a[24], df_f, ls_cycle=("-", "-", "-"), ci_alpha=0.0, lw=1.28)
         for col_f in a[24].collections:
             if isinstance(col_f, PathCollection):
@@ -505,9 +486,9 @@ def refine(fig, table_root):
                           edgecolor=str(rw_mf["color"]), linewidths=1.05, zorder=4.6)
 
     # ==========================================================================
-    # LAYER 3 — ROW 3 (y=110.8..155.6 mm): G (25), H (26,27), I (28,29)
+    # Row 3 (y=110.8..155.6 mm): G (25), H (26,27), I (28,29)
     # ==========================================================================
-    _b(fig, a[25], 11.4, 115.6, 54.0, 149.6)
+    _place_ax_mm(fig, a[25], 11.4, 115.6, 54.0, 149.6)
     a[25].yaxis.labelpad = 1.0
     a[25].xaxis.labelpad = 0.9
     lg_g = a[25].get_legend()
@@ -524,9 +505,9 @@ def refine(fig, table_root):
         _fit_group_regressions(a[25], df_g, ls_cycle=("-", "--"), ci_alpha=0.09, lw=1.22)
 
     # Panel H (26, 27): True uniform 32-drug feedback quadrant + Drug ⊣ Kinase ⊣ mRNA ↑ cue
-    _b(fig, a[26], 67.8, 111.0, 114.2, 113.8)
+    _place_ax_mm(fig, a[26], 67.8, 111.0, 114.2, 113.8)
     _redraw_split_pills(a[26], "Feedback (11)", "#C85A53", "Other drugs (21)", "#526880")
-    _b(fig, a[27], 67.8, 115.6, 114.2, 149.6)
+    _place_ax_mm(fig, a[27], 67.8, 115.6, 114.2, 149.6)
     a[27].yaxis.labelpad = 1.0
     a[27].xaxis.labelpad = 0.9
     t_loop = a[27].text(
@@ -536,8 +517,8 @@ def refine(fig, table_root):
     )
     t_loop.set_path_effects([pe.withStroke(linewidth=2.4, foreground="white")])
 
-    # Panel I (28, 29): Tightened human clinical biopsy MS bridge (zero empty white cavern!)
-    _b(fig, a[29], 123.4, 110.8, 172.4, 113.8)
+    # Panel I (28, 29): Mouse-to-human clinical biopsy MS bridge
+    _place_ax_mm(fig, a[29], 123.4, 110.8, 172.4, 113.8)
     lg_i = a[29].get_legend()
     if lg_i is not None:
         txs_i = [t.get_text() for t in lg_i.get_texts()]
@@ -546,7 +527,7 @@ def refine(fig, table_root):
             handles=hds_i, labels=txs_i, loc="center left", ncol=2, frameon=False,
             fontsize=6.5, handletextpad=0.16, columnspacing=0.45, borderaxespad=0.0,
         )
-    _b(fig, a[28], 150.4, 116.2, 171.8, 149.6)
+    _place_ax_mm(fig, a[28], 150.4, 116.2, 171.8, 149.6)
     a[28].xaxis.labelpad = 0.9
     try:
         import fig5_assets as r4a
@@ -575,10 +556,9 @@ def refine(fig, table_root):
             )
 
     # ==========================================================================
-    # LAYER 3 — ROW 4 (y=159.0..223.8 mm):
-    #   J (30..34), K [Visual Center #3 — HALF-PAGE HERO!] (35,36), L (37,38)
+    # Row 4 (y=159.0..223.8 mm): J (30..34), K (35,36), L (37,38)
     # ==========================================================================
-    _b(fig, a[30], 5.2, 158.6, 37.8, 163.6)
+    _place_ax_mm(fig, a[30], 5.2, 158.6, 37.8, 163.6)
     lg_j = a[30].get_legend()
     if lg_j is not None:
         txs_j = [t.get_text() for t in lg_j.get_texts()]
@@ -593,8 +573,8 @@ def refine(fig, table_root):
         )
     _add_hbar(fig, 44.4, 160.5, 12.4, 1.10, GEMSTONE_DIV_CMAP, -0.58, 0.58, "Kinase ΔZ",
               [-0.5, 0.0, 0.5], ["−0.5", "0", "+0.5"])
-    _b(fig, a[32], 30.6, 164.6, 56.8, 165.8)    # Organ track
-    _b(fig, a[31], 30.6, 167.0, 56.8, 168.2)    # Outcome track
+    _place_ax_mm(fig, a[32], 30.6, 164.6, 56.8, 165.8)    # Organ track
+    _place_ax_mm(fig, a[31], 30.6, 167.0, 56.8, 168.2)    # Outcome track
     for ax_trk in (a[32], a[31]):
         ax_trk.tick_params(axis="y", length=0, pad=1.2)
         ax_trk.yaxis.labelpad = 1.4
@@ -607,13 +587,13 @@ def refine(fig, table_root):
         a[33].tick_params(axis="y", length=0, pad=1.0)
     a[34].clear()
     a[34].set_visible(False)
-    _b(fig, a[33], 30.6, 169.8, 56.8, 207.8)
+    _place_ax_mm(fig, a[33], 30.6, 169.8, 56.8, 207.8)
 
     if a[33].images:
         a[33].images[0].set_cmap(GEMSTONE_DIV_CMAP)
         a[33].images[0].set_clim(-0.58, 0.58)
 
-    ax_jmod = fig.add_axes([1.2 / W, 1.0 - 207.8 / H, 15.8 / W, 38.0 / H])
+    ax_jmod = fig.add_axes([2.0 / W, 1.0 - 207.8 / H, 15.0 / W, 38.0 / H])
     ax_jmod.set_xlim(0.0, 1.0)
     ax_jmod.set_ylim(16.5, -0.5)
     ax_jmod.axis("off")
@@ -650,12 +630,12 @@ def refine(fig, table_root):
                    fontsize=6.5, color="#1E293B", clip_on=False, zorder=5.5)
 
     # ==========================================================================
-    # Panel K [Visual Center #3 — HALF-PAGE HERO! x=59.4..139.4 mm, ~80 mm wide x 64.8 mm tall]:
+    # Panel K (x=59.4..139.4 mm, ~80 mm wide x 64.8 mm tall):
     #   K-left (a[35], 32.4 mm wide):  Havcr1 & ECM RNA surge together & subside together by Day 14
     #   K-right (a[36], 32.4 mm wide): Profibrotic 5-kinase completely separates at Day 3 & widens at Day 14
-    #   Overlay subtle per-mouse physical replicate dots from K_per_mouse_replicates.tsv!
+    #   Overlay per-mouse biological replicate points from K_per_mouse_replicates.tsv
     # ==========================================================================
-    _b(fig, a[35], 65.2, 167.2, 95.8, 215.2)
+    _place_ax_mm(fig, a[35], 65.2, 167.2, 95.8, 215.2)
     a[35].set_xlim(-0.36, 3.36)
     a[35].set_yticks([0, 3, 6, 9])
     a[35].set_yticklabels(["0", "3", "6", "9"], fontsize=6.6)
@@ -675,7 +655,7 @@ def refine(fig, table_root):
             handletextpad=0.20, labelspacing=0.14, borderaxespad=0.05,
         )
 
-    _b(fig, a[36], 105.0, 167.2, 135.6, 215.2)
+    _place_ax_mm(fig, a[36], 105.0, 167.2, 135.6, 215.2)
     a[36].set_xlim(-0.36, 3.38)
     a[36].set_yticks([-0.3, 0.0, 0.3])
     a[36].set_yticklabels(["−0.3", "0", "0.3"], fontsize=6.6)
@@ -700,7 +680,7 @@ def refine(fig, table_root):
             handletextpad=0.20, labelspacing=0.14, borderaxespad=0.05,
         )
 
-    # Overlay subtle genuine per-mouse replicate points on BOTH K-left and K-right!
+    # Overlay per-mouse replicate points on K-left and K-right
     p_kmice = _resolve_tsv(table_root, "K_per_mouse_replicates.tsv")
     if p_kmice.is_file():
         df_km = pd.read_csv(p_kmice, sep="\t")
@@ -735,8 +715,8 @@ def refine(fig, table_root):
                               alpha=0.52, zorder=2.8)
 
     # Panel L-left (37) & L-right (38): Compact dual paired boxplots + 16 connecting trajectories
-    _b(fig, a[37], 143.8, 167.2, 156.6, 215.2)
-    _b(fig, a[38], 159.6, 167.2, 172.4, 215.2)
+    _place_ax_mm(fig, a[37], 143.8, 167.2, 156.6, 215.2)
+    _place_ax_mm(fig, a[38], 159.6, 167.2, 172.4, 215.2)
 
     from scipy import stats as _sp_stats_l
     for ax_l, ttl_l, tsv_l, box_hi_fc, box_hi_ec in [

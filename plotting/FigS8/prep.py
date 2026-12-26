@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""FigS8 data preparation (Scheme B upgraded edition: zero magic multipliers, zero fake MS, all 20 CTNNB1 variants, Panel G dark-site handoffs)."""
+"""Prepare plotting tables and panel metadata for Supplementary Figure S8.
+
+Loads driver mRNA-zeroing controls, CTNNB1 variant and AlphaFold complex summaries,
+MAPK-PI3K branch-diversion benchmarks, clinical kinase-fusion cohorts, proline-loss
+mutation events, and dark-site kinase handoff tables, exporting TSV files, JSON
+metadata, and schematic assets. Evaluates structural and mutation-driven rewiring of
+oncogenic phosphorylation states across patient tumors.
+"""
 from __future__ import annotations
 
 import json
@@ -14,7 +21,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 DATA_DIR = HERE / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -61,7 +68,7 @@ def fmt_p(p: float) -> str:
     return f"{m:.1f}×10{sup}"
 
 
-# Panel A schematic: empirical stoichiometry directional concordance across strong measured fusion probes (zero hardcoded -2)
+# Panel A schematic: empirical stoichiometry directional concordance across measured fusion probes
 rw_pro = t_pro_cls[t_pro_cls["mutation_class"] == "+1 Pro loss"].iloc[0]
 strong_f = t_fusions[
     (t_fusions["is_strong_measured_probe"] == True)
@@ -161,7 +168,7 @@ for _, srw in t_ct_multi.iterrows():
         c2_rows.append(dict(row=st_lbl, col=clbl, value=val_s))
 pd.DataFrame(c2_rows).to_csv(DATA_DIR / "C2_ctnnb1_studies_heatmap.tsv", sep="	", index=False)
 
-# Panel D: 7 clinical kinase-fusion cohorts heatmap_tile (ZERO *0.45 multiplier, ZERO fake MS imputation!)
+# Panel D: 7 clinical kinase-fusion cohorts heatmap_tile
 fus_sel = (
     t_fusions.assign(abs_y=t_fusions["pred_total_phospho_delta_Y"].abs())
     .sort_values(["clinical_cohort", "is_strong_measured_probe", "abs_y"], ascending=[True, False, False])
@@ -272,7 +279,7 @@ for _, hrw in t_handoff.iterrows():
     sc_wa = float(hrw["SCP2000_RNA_r_KinA_in_CtxB"])
     sc_wb = float(hrw["SCP2000_RNA_r_KinB_in_CtxB"])
     for fac_g, ma_v, mb_v, wa_v, wb_v in [
-        ("Wet-Lab MS", ms_ma, ms_mb, ms_wa, ms_wb),
+        ("Measured MS", ms_ma, ms_mb, ms_wa, ms_wb),
         ("SCP2000 (RNA)", sc_ma, sc_mb, sc_wa, sc_wb),
     ]:
         g_rows.extend([
@@ -298,4 +305,4 @@ panel_meta = {
 (DATA_DIR / "PANEL_META.json").write_text(json.dumps(panel_meta, indent=2, ensure_ascii=False), encoding="utf-8")
 
 fs.write_used_tables(str(OUT_DIR))
-print("FigS8 prep complete: all 10 active FigS8 SSOT tables processed with zero dummy reads.")
+print("FigS8 prep complete: 10 tables processed.")

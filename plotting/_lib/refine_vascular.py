@@ -1,9 +1,18 @@
-"""Clinical contrasts and spatial readouts in the ten-panel FLT4 plate."""
+"""
+Layout and statistical contrast refinement module for the ten-panel Figure 7 FLT4
+vascular plate. Renders log-scale hazard-ratio forest plots, endothelial cell-type
+paired effect bars, Visium biopsy flip comparisons, calibrated Xenium vessel and
+lymphatic channel views, and checksum-verified within-slide spatial rank strips.
+Distinguishes angiogenic tip-cell receptor phosphorylation from bulk transcript
+abundance across renal tumors.
+"""
+import os
+from pathlib import Path
 from plate_geometry import box, text, tags, tidy, INK, GREY
+import fs_tokens as fs
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 from matplotlib.ticker import FixedLocator, FixedFormatter
 
 
@@ -51,13 +60,46 @@ def scale(ax,length,full,label):
             weight="bold",transform=ax.transAxes)
 
 
+def _resolve_tsv(table_root, name: str, *, prefer_figure: str | None = None) -> Path:
+    """Resolve a vascular-plate TSV from table_root, PANELS.tsv registry, or curated_panels/."""
+    fname = name if name.endswith(".tsv") else f"{name}.tsv"
+    stem = Path(fname).stem
+    if table_root:
+        tr = Path(table_root)
+        for cand in (tr / fname, tr / "data" / fname, tr.parent / "data" / fname):
+            if cand.is_file():
+                return cand
+    fig_hint = prefer_figure or os.environ.get("FS_FIG", "").strip() or "Fig7"
+    try:
+        reg, panels_path = fs._load_panels_registry(prefer_figure=fig_hint)
+        row = reg.get(stem)
+        if row and row.get("status") == "active":
+            resolved = fs._resolve_registered_data_file(
+                row["current_file"],
+                panels_path,
+                figure=row.get("figure", ""),
+                data_filename=row.get("data_filename", ""),
+                panel_id=stem,
+            )
+            if resolved.is_file():
+                return resolved
+    except Exception:
+        pass
+    resolved_fb = fs._resolve_registered_data_file(
+        fname, fs._resolve_panels_tsv(), figure=fig_hint, data_filename=fname, panel_id=stem
+    )
+    if resolved_fb.is_file():
+        return resolved_fb
+    return (Path(table_root) / fname) if table_root else Path(fname)
+
+
 def refine(fig, table_root):
     from render_xenium import views
     a=fig.axes
     tags(fig,dict(A=(1.3,1),B=(1.3,36.3),C=(28,36.3),D=(97.2,36.3),E=(1.3,91.4),
             F=(1.3,139.1),G=(44.9,139.1),H=(128.8,139.4),I=(1.3,182.5),J=(88.5,182.5)))
     def read(s):
-        return pd.read_csv(table_root/(s+".tsv"),sep="\t")
+        return pd.read_csv(_resolve_tsv(table_root, s), sep="\t")
     specs=[
         (0,"E_quad",(.22,4.98),[.25,.5,1,2,4],"HR (95% CI)",(33.2,1.5,85.1,28.9)),
         (1,"E_rct",(.41,5.4),[.5,1,2,4],"HR (95% CI)",(117.6,1.5,172.2,28.9)),
@@ -142,18 +184,21 @@ def refine(fig, table_root):
             signal=m["cd31_display"]
             order=np.argsort(signal)
             cols=np.stack([.07+signal*.93,.15*(1-signal),.49*(1-signal)],axis=1)
+            rx,ry,rw,rh=m["roi_x"],m["roi_y"],m["roi_w"],m["roi_h"]
         elif k==2:
             channel_key(fig,x+3,93,"p-VEGFR3","#04A76C")
             channel_key(fig,x+22,93,"Lymphatic","#BC39AD")
             order,cols,signal=m["channels"][0]
+            rx,ry,rw,rh=m["roi_x"],m["roi_y"],m["roi_w"],m["roi_h"]
         else:
             text(fig,x+21,93,"Merged channels",bold=True,ha="center")
             order,cols,signal=m["channels"][1]
+            rx,ry,rw,rh=m["roi2_x"],m["roi2_y"],m["roi2_w"],m["roi2_h"]
         tile.set_facecolor("#030610")
-        tile.set_xlim(0,m["roi_w"])
-        tile.set_ylim(m["roi_h"],0)
+        tile.set_xlim(0,rw)
+        tile.set_ylim(rh,0)
         tile.set_aspect("equal")
-        tile.scatter(m["roi_x"][order],m["roi_y"][order],c=cols[order],
+        tile.scatter(rx[order],ry[order],c=cols[order],
                      s=.55+.39*signal[order],lw=0,alpha=.95,rasterized=True)
         scale(tile,100,m["roi_um"],"100 µm")
     box(a[22],10.7,144.3,42.2,174.4)
@@ -175,21 +220,30 @@ def refine(fig, table_root):
     # Each column is the same tile in all rows. Sort by vessel signal only.
     from matplotlib.colors import LinearSegmentedColormap
     from scipy.stats import rankdata
-    import fs_tokens as fs
     # The S21 input belongs to its own source workbook. Read the registered
     # bytes without allowing a second table tracker to replace the Fig7 ledger.
     import hashlib, io
-    catalog=pd.read_csv(fs.PANELS_TSV, sep="\t", keep_default_na=False)
-    matched=catalog.loc[(catalog.panel_id=="FigS21n_FLT4_HE_Tile_Spatial") & (catalog.status=="active")]
-    if len(matched)!=1:
+    reg_s21, panels_path = fs._load_panels_registry(prefer_figure="FigS21")
+    record = reg_s21.get("FigS21n_FLT4_HE_Tile_Spatial")
+    if record is None or record.get("status") != "active":
         raise ValueError("Expected one active FigS21n tile table")
-    record=matched.iloc[0]
-    from pathlib import Path
-    payload=Path(record.current_file).read_bytes()
-    sha=hashlib.sha256(payload).hexdigest()
-    if not record.sha256 or not sha.startswith(record.sha256) or sha!="c72b300eb2a9458cf2e5254f8ec9845191080321ca28aa33db82beb13682cfc3":
+    tile_path = _resolve_tsv(table_root, "FigS21n_FLT4_HE_Tile_Spatial", prefer_figure="FigS21")
+    if not tile_path.is_file():
+        tile_path = fs._resolve_registered_data_file(
+            record["current_file"],
+            panels_path,
+            figure=record.get("figure", ""),
+            data_filename=record.get("data_filename", ""),
+            panel_id="FigS21n_FLT4_HE_Tile_Spatial",
+        )
+    if not tile_path.is_file():
+        raise FileNotFoundError(f"Missing FigS21n_FLT4_HE_Tile_Spatial table at {tile_path}")
+    payload = tile_path.read_bytes()
+    sha = hashlib.sha256(payload).hexdigest()
+    exp_sha = str(record.get("sha256", "")).strip().lower()
+    if not exp_sha or not sha.startswith(exp_sha) or sha != "c72b300eb2a9458cf2e5254f8ec9845191080321ca28aa33db82beb13682cfc3":
         raise ValueError("Expected locked v2 tile table")
-    tiles=pd.read_csv(io.BytesIO(payload),sep="\t")
+    tiles = pd.read_csv(io.BytesIO(payload), sep="\t")
     colors=["#DF8525","#0D988B","#D84048"]
     columns=["angio_vessel_z","lymph_z","p_Y1230_31"]
     slides=sorted(tiles.slide_id.unique())

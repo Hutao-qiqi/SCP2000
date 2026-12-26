@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Prepare Figure S22 data tables strictly via fs.table (zero direct drawing)."""
+"""Prepare Supplementary Figure 22 data tables for latent geometry, dropout recovery, and virtual-cell benchmarks.
+
+Exports cumulative variance spectra, matched-dimension kinase activity curves, frozen RNA foundation-model comparisons, Jacobian attribution energies, eight kinase signaling-program correlations, dropout and narrow-panel recovery curves, cross-domain subspace overlaps, and perturbation proteomics evaluations. These analyses characterize the dimensionality and transferability of learned signaling representations.
+"""
 from __future__ import annotations
 
 import json
@@ -13,7 +16,7 @@ os.environ.setdefault("FS_FIG", "FigS22")
 HERE = Path(__file__).resolve().parent
 FS_ROOT = HERE.parent.parent
 D = HERE / "data"
-OUT_DIR = Path(os.environ.get("FS_OUT_DIR", str(HERE / "out")))
+OUT_DIR = Path(os.environ.get("FS_OUT_DIR", "").strip() or str(HERE / "out"))
 D.mkdir(parents=True, exist_ok=True)
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -200,7 +203,7 @@ for raw_task, fac_lbl in [
             ("Full RNA", "transcriptome_baseline_score", COL_SLATE),
             ("64-D PCA", "transcriptome_64d_pca_score", COL_TEAL),
             ("SCP2000", "scp2000_score", COL_SCP_ALT),
-            ("64-D SCP.", "scp2000_64d_bottleneck_score", COL_SCP),
+            ("64-D SCP2000", "scp2000_64d_bottleneck_score", COL_SCP),
         ]:
             yv = float(rw[col_nm])
             rows_fp.append({"facet": fac_lbl, "method": m_lbl, "value": yv, "color": col_hex})
