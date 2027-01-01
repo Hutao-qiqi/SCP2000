@@ -1,0 +1,129 @@
+SCP2000 -- Attribution, Dual-Tier Licensing & Text and Data Mining (TDM) Notice
+==============================================================================
+
+Software Copyright (c) 2026 Shuye Liu.
+All copyright and intellectual property rights in the original SCP2000 software--
+including the neural architecture and training/inference source code, Python SDK
+and CLI, web portal frontend and backend systems (https://scp2000.cloud),
+analysis pipelines, and figure-plotting source code (DOI: 10.5281/zenodo.25411523;
+https://github.com/Hutao-qiqi/SCP2000)--belong solely and exclusively to Shuye Liu
+(liushuye@whu.edu.cn), and are not co-owned by any co-author, laboratory, or
+institution.
+
+Academic Manuscript & Non-Software Research Assets:
+Academic authorship of the accompanying manuscript belongs to Shuye Liu,
+Shentao Wang, Guan Wang, Zheming Liu, and Ke Gong
+(doi:10.64898/2026.11.29.769864). Non-software research outputs--including
+pretrained model parameter archives, curated annotations, and compiled SCP2000
+Atlas inferred phosphoproteomic profiles--are governed separately under Section 2
+below (`LICENSE-DATA`).
+
+1. Source Code & Original Artwork (Apache License, Version 2.0)
+   Software Copyright (c) 2026 Shuye Liu (sole software copyright and
+   intellectual property owner). All software, SDK modules, training curriculum
+   engines, web portal code, analysis scripts, and figure-plotting source code in
+   this repository (`DOI: 10.5281/zenodo.25411523`;
+   `https://github.com/Hutao-qiqi/SCP2000`) are licensed by Shuye Liu under the
+   Apache License, Version 2.0 (see `LICENSE`). Pursuant to Section 4(d) of the
+   Apache License, Version 2.0, any derivative work or redistribution of the
+   software must retain the attribution notices set forth in this `NOTICE` file.
+   (Per Section 4(d), this `NOTICE` is for informational attribution and
+   separate-asset notice and does not modify the Apache-2.0 terms governing the
+   source code.) Six Figure 5A anatomical/cellular schematic icons are adapted
+   from Servier Medical Art by Servier (via Bioicons: oedema-person,
+   healthy-lung, heart-chambers-visible, colon, cell-1, and drug-capsule-1) under
+   Creative Commons Attribution 3.0 Unported (`CC BY 3.0`,
+   https://creativecommons.org/licenses/by/3.0/). No proprietary stock or
+   BioRender assets are used.
+
+2. Pretrained Weights & SCP2000 Atlas (Unmodified CC BY-NC 4.0)
+   The pretrained SCP2000 three-seed ensemble weights (`SHA-256:
+   091c6ea2e507a5be0f3c1e1c8c2d873170c6e6f49276052d0a9839830ed6a4f7`; Zenodo
+   `DOI: 10.5281/zenodo.25411519`; Hugging Face `HuTaoqiqi/SCP2000`), standalone
+   curated panel archives (`HuTaoqiqi/SCP2000-Source-Data`), and the original
+   outputs of the SCP2000 Atlas (`https://scp2000.cloud`; Zenodo `DOI:
+   10.5281/zenodo.23538499`) are licensed separately under the unmodified
+   Creative Commons Attribution-NonCommercial 4.0 International License
+   (`CC BY-NC 4.0`, see `LICENSE-DATA` and
+   https://creativecommons.org/licenses/by-nc/4.0/legalcode).
+
+   Interpretive Clarification (Informational; Non-Modifying): Without modifying
+   or adding supplementary legal restrictions to the standard `CC BY-NC 4.0`
+   license, the rights holders clarify their interpretation that uses "primarily
+   intended for or directed towards commercial advantage or monetary
+   compensation" under Section 1(i) of `CC BY-NC 4.0` include for-profit
+   corporate R&D, commercial drug-discovery services, and the training,
+   pretraining, fine-tuning, alignment, retrieval-augmented generation,
+   distillation, or commercial benchmarking of proprietary or commercial
+   machine-learning or foundation models. Separate written authorization
+   (`liushuye@whu.edu.cn`) is required for commercial deployment of the
+   pretrained model weights or SCP2000 Atlas data.
+
+   Manuscript-Attached Source Data & Supplementary Workbooks: Source Data Excel
+   workbooks (`Source_Data_Figure_1.xlsx` through `Source_Data_Figure_S22.xlsx`)
+   and Supplementary Tables (`Table_S1.xlsx` through `Table_S6.xlsx`) published
+   directly with the peer-reviewed journal article are governed by the
+   publishing journal's applicable publication and source-data terms upon
+   publication, without altering the sole software copyright of Shuye Liu or the
+   `CC BY-NC 4.0` and TDM reservation terms governing the standalone pretrained
+   weights and SCP2000 Atlas databases.
+
+3. Upstream Public & Controlled-Access Cohort Attribution
+   The licensing terms above apply solely to original SCP2000 contributions
+   (software architecture and implementation owned solely by Shuye Liu, trained
+   parameters, curated metadata, and inferred signaling profiles across the 2,865
+   decoded cohorts). All underlying public and controlled-access cohorts remain
+   governed by the licenses, citation requirements, and Data Use Agreements
+   (DUAs) of their originating repositories.
+
+4. Express Reservation of Commercial Text and Data Mining (TDM) Rights
+   Pursuant to Article 4(3) of Directive (EU) 2019/790 on copyright and related
+   rights in the Digital Single Market (and corresponding international copyright
+   and database reservations; machine-readable at
+   `https://scp2000.cloud/.well-known/tdmrep.json`,
+   `https://scp2000.cloud/policies/tdm-policy.json`, and HTTP header
+   `tdm-reservation: 1`), commercial Text and Data Mining (TDM) rights over all
+   `CC BY-NC 4.0` pretrained weights and SCP2000 Atlas assets are expressly
+   reserved.
+
+   EU DSM Directive Article 3 Statutory Carve-Out: Nothing in this Article 4(3)
+   reservation restricts, prohibits, or purports to override lawful text and
+   data mining conducted for scientific research by research organizations and
+   cultural heritage institutions under Article 3 of Directive (EU) 2019/790,
+   editorial or peer-review verification of the SCP2000 manuscript, or
+   applicable statutory fair-use or fair-dealing exceptions.
+
+5. Third-Party Optional Runtime Dependencies & AlphaFold 3 Output Terms
+   External optional runtime packages referenced by downstream analysis or
+   baseline comparison scripts are NOT vendored, bundled, or redistributed in
+   this `Apache-2.0` repository or its Zenodo/Hugging Face archives; users
+   installing them obtain them directly from upstream under their respective
+   licenses: `peng-lab/phoenix` (`PolyForm Noncommercial License 1.0.0`, fetched
+   directly from upstream for H&E flow projection), `openslide-python`
+   (`LGPL-2.1`), `omicverse` (`GPL-3.0`, optional external baseline),
+   `scverse/liana-py` (`BSD-3-Clause`), `bowang-lab/scGPT` (`MIT`),
+   `facebookresearch/dinov2` (`Apache-2.0`), and
+   `huggingface/pytorch-image-models` / `timm` (`Apache-2.0`).
+
+   AlphaFold 3 Structural Output Non-Conflict Notice: Any AlphaFold 3
+   biomolecular structure predictions analyzed in structural switch evaluations
+   (Abramson, J. et al., Nature 2024) remain governed solely by the Google
+   DeepMind AlphaFold 3 Output Terms of Use
+   (https://github.com/google-deepmind/alphafold3/blob/main/OUTPUT_TERMS_OF_USE.md)
+   for non-commercial theoretical modeling only, are not bundled under
+   `Apache-2.0`, and are not relicensed under conflicting terms.
+
+6. Non-Clinical Disclaimer & Limitation of Warranty
+   The SCP2000 source code (Software Copyright (c) 2026 Shuye Liu) is provided
+   under the Apache License, Version 2.0 on an "AS IS" BASIS, WITHOUT WARRANTIES
+   OR CONDITIONS OF ANY KIND (per Sections 7 and 8 of the Apache License,
+   Version 2.0), carries no medical or clinical warranty, and is not intended,
+   validated, cleared, or approved by any regulatory authority (including FDA,
+   EMA, or NMPA) as a clinical diagnostic, prognostic, or treatment device.
+   Nothing in this disclaimer restricts the rights granted under the Apache
+   License, Version 2.0 for the software; non-commercial use restrictions apply
+   solely to the separately licensed `CC BY-NC 4.0` pretrained model weights and
+   SCP2000 Atlas data described in Section 2, which--together with all inferred
+   phosphoproteomic profiles and clinical-trial, pharmacological, or
+   toxicological outputs--are intended solely for non-clinical research and not
+   for patient-care or regulatory decision-making.

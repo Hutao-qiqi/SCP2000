@@ -1,0 +1,27 @@
+{
+  "data/C3_ctnnb1_337_onco_heatmap.tsv": {
+    "cut_col_idx": 304,
+    "track_labels": [
+      "Exon-3",
+      "Cohort"
+    ],
+    "track_legend": [
+      [
+        "WT (304)",
+        "#CBD5E1"
+      ],
+      [
+        "Held-out Mut",
+        "#D64550"
+      ],
+      [
+        "Ref. Mut",
+        "#E08A2E"
+      ]
+    ],
+    "score_label": "β-cat. Δ"
+  },
+  "data/E1_tsg_sl_alluvial.tsv": {
+    "footer_stat": "22 CRISPR SL pairs"
+  }
+}

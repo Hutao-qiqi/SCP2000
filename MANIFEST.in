@@ -1,0 +1,4 @@
+include LICENSE LICENSE-DATA NOTICE README.md CITATION.cff
+recursive-include configs *.json *.yaml
+recursive-include src/scp2000/data *.json
+recursive-include src/shared_program *.tsv *.json

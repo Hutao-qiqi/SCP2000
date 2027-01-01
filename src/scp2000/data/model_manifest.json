@@ -1,0 +1,77 @@
+{
+  "model_name": "SCP2000",
+  "ensemble": "3 seeds",
+  "precision": "float32",
+  "preprint": {
+    "title": "Resolving the phosphoproteome across scales from transcriptomes",
+    "doi": "10.64898/2026.11.29.769864",
+    "url": "https://www.biorxiv.org/content/10.64898/2026.11.29.769864v2",
+    "date_published": "2026-11-30",
+    "biorxiv_v1_title": "Virtual phosphoproteomics systematically maps kinase signaling and therapy response across human cancers"
+  },
+  "checkpoint": {
+    "filename": "weights/scp2000_frozen_ensemble.pt",
+    "huggingface_repo": "HuTaoqiqi/SCP2000",
+    "sha256": "091c6ea2e507a5be0f3c1e1c8c2d873170c6e6f49276052d0a9839830ed6a4f7",
+    "size_bytes": 1386994371,
+    "license": "CC-BY-NC-4.0"
+  },
+  "inference_assets": {
+    "filename": "weights/scp2000_inference_assets.npz",
+    "sha256": "8c6d77311ede839252c901fa7e5137057286c3b7e9d4c51fd3d7dd05180750df"
+  },
+  "upstream_spatial_histopathology": {
+    "vision_backbone": "timm/vit_giant_patch14_reg4_dinov2",
+    "upstream_huggingface_repo": "peng-lab/phoenix",
+    "upstream_preprint_doi": "10.64898/2026.04.25.720812",
+    "upstream_license": "PolyForm Noncommercial License 1.0.0 (fetched directly from peng-lab/phoenix; not redistributed in HuTaoqiqi/SCP2000)",
+    "flow_checkpoint_filename": "flow_model.pth",
+    "flow_checkpoint_sha256": "48f1b43e87e660ab74ee7474f5575ef131800f75b5ee07fd3673be08db29c6a0",
+    "spatial_reference_stats_filename": "stats_table.npz",
+    "ode_integration": {
+      "default_solver": "rk4",
+      "rk4_steps": 4,
+      "adaptive_rtol": 1e-05,
+      "adaptive_atol": 1e-05,
+      "max_allowed_tolerance": 0.001,
+      "mc_draws_conditional_expectation": 8,
+      "reports_mc_sampling_dispersion": true,
+      "cross_tile_mixing": false
+    }
+  },
+  "dimensions": {
+    "phosphosite_catalog_total": 133113,
+    "phosphosites_core_evaluable": 33101,
+    "parent_proteins": 9989,
+    "transcriptome_vocabulary_hgnc": 19938,
+    "retained_protein_coding_genes": 18655,
+    "shared_signaling_programs": 64,
+    "condition_embedding_dim": 256
+  },
+  "readouts": {
+    "site_level": "Site phosphorylation (Y_total)",
+    "kinase_level": "Substrate-based KSEA and INKA"
+  },
+  "training_and_validation_splits": {
+    "training_primary_tumors": 1890,
+    "development_primary_tumors": 475,
+    "held_out_validation_tumors": 793,
+    "paired_normal_adjacent_tissues": 204
+  },
+  "atlas": {
+    "portal_url": "https://scp2000.cloud",
+    "project_page_url": "https://hutao-qiqi.github.io/SCP2000/",
+    "decoded_cohorts_total": 2865,
+    "organ_mapped_cohorts": 2533,
+    "transcriptomic_organ_mapped_cohorts": 2501,
+    "transcriptomic_organ_mapped_profiles": 210662,
+    "tcga_he_histopathology_cohorts": 32,
+    "tcga_he_whole_slide_profiles": 9544,
+    "organ_mapped_profiles_total": 220206
+  },
+  "zenodo_archives": {
+    "weights_and_source_data_doi": "10.5281/zenodo.25411519",
+    "software_reproducibility_doi": "10.5281/zenodo.25411523",
+    "atlas_registry_metadata_doi": "10.5281/zenodo.23538499"
+  }
+}

@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scp2000"
+version = "2.0.0"
+description = "Resolving the phosphoproteome across scales from transcriptomes"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+  {name = "Shuye Liu", email = "liushuye@whu.edu.cn"},
+]
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+  "numpy>=1.24,<3.0",
+  "scipy>=1.10,<2.0",
+  "pandas>=2.0,<3.0",
+  "torch>=2.4",
+  "h5py>=3.8",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+hub = ["huggingface_hub>=0.20"]
+spatial = [
+  "timm>=1.0.3",
+  "Pillow>=10.0",
+  "torchdiffeq>=0.2.3",
+  "zuko>=1.0.0",
+  "tifffile>=2023.7.10",
+  "openslide-python>=1.3.1",
+]
+singlecell = [
+  "anndata>=0.10",
+  "umap-learn>=0.5.5",
+  "liana>=1.0.0",
+  "omicverse>=1.5.8",
+]
+featurize = [
+  "biopython>=1.81",
+  "transformers>=4.35.0",
+  "fair-esm>=2.0.0",
+  "pyarrow>=14.0.0",
+  "joblib>=1.3.0",
+]
+stats = [
+  "scikit-learn>=1.3",
+  "statsmodels>=0.14",
+  "lifelines>=0.27",
+]
+plotting = [
+  "scikit-learn>=1.3",
+  "tifffile>=2023.7.10",
+  "matplotlib>=3.7",
+  "Pillow>=10.0",
+  "openpyxl>=3.1",
+  "lifelines>=0.27",
+]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+scp2000 = "scp2000.cli:main"
+
+[project.urls]
+Atlas = "https://scp2000.cloud"
+Repository = "https://github.com/Hutao-qiqi/SCP2000"
+Weights = "https://huggingface.co/HuTaoqiqi/SCP2000"
+"Source Data" = "https://huggingface.co/datasets/HuTaoqiqi/SCP2000-Source-Data"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["scp2000*", "shared_program*"]
+
+[tool.setuptools.package-data]
+scp2000 = ["data/*.json", "data/*.tsv"]
+shared_program = ["*.tsv", "*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

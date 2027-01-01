@@ -1,0 +1,15 @@
+panel	legend	title	x_mm	y_mm	w_mm	h_mm	type	table	query	kwargs
+A	A	Cross-method benchmark	1.5	2.0	171.0	74.0	image	out/FigS2_A_twinbars.png		{}
+B	B	Held-out NAT	1.5	78.0	24.8	42.0	bar_grouped	data/B1_nat.tsv		{"own": "scp2000", "ylabel": "Median r", "ylim": [0, 0.72], "yticks": [0, 0.3, 0.6], "show_values": false, "legend_span_mm": 23.0}
+	B	127 donor cells	26.8	78.0	26.7	42.0	box_summary	data/B2_donor_127ct.tsv		{"ylabel": "Donor \u03c1", "ylim": [-0.02, 1.12], "yticks": [0.0, 0.5, 1.0], "ref_y": 0.5, "plain_p": true}
+C	C	Homology	54.1	78.0	22.8	42.0	lollipop	data/C1_homology.tsv		{"xlabel": "Held-out r", "xlim": [0.0, 0.42], "xticks": [0.0, 0.2, 0.4], "ref_x": 0.0, "value_label": "SCP2000", "base_label": "RNA", "show_legend": false}
+	C	Human–mouse ±5 aa	77.5	78.0	25.4	40.4	timecourse	data/C2_flanking_ladder.tsv		{"xlabel": "\u00b15 aa tier", "ylabel": "Stoichiometry r", "ylim": [-0.14, 0.42], "x_categorical": true, "direct_labels": false, "legend_loc": "below", "legend_ncol": 2}
+D	D	Viral families	103.5	78.0	22.2	42.0	lollipop	data/D1_viral.tsv		{"xlabel": "AUROC", "xlim": [0.45, 0.92], "xticks": [0.5, 0.8], "ref_x": 0.5, "value_label": "SCP2000", "base_label": "RSA"}
+	D	Mouse kinases	126.3	78.0	23.0	42.0	scatter_regression	data/D2a_mouse_246kin_ms.tsv		{"xlabel": "Pred. \u0394Z", "ylabel": "MS \u0394Z", "xlim": [-3.4, 3.4], "ylim": [-3.6, 4.4], "xticks": [-2, 0, 2], "yticks": [-2, 0, 2], "ref_y": 0.0, "show_legend": true, "plain_p": true}
+	D	58 CC strains	149.7	78.0	22.8	42.0	waterfall	data/D2b_cc58_strains.tsv		{"ylabel": "MS r", "xlabel": "58 CC strains", "ylim": [-0.04, 0.36], "yticks": [0.0, 0.3], "base_y": 0.0, "show_xticks": false}
+E	E	Per-cohort generalization	1.5	122.0	112.0	57.5	bar_grouped	data/D_cohorts.tsv		{"own": "__none__", "ylabel": "Median r", "legend": false, "tick_labels": "last", "ylim": [0, 0.96], "yticks": [0, 0.4, 0.8], "gap_row_mm": 4.0}
+	E		114.0	122.0	58.5	57.5	bar_grouped	data/D_wholestudy.tsv		{"own": "__none__", "ylabel": "Median r", "legend": false, "tick_labels": true, "ylim": [0, 0.65], "yticks": [0, 0.2, 0.4, 0.6]}
+F	F	Gene masking robustness	1.5	181.5	48.0	43.0	timecourse	data/E_masking.tsv		{"xlabel": "Masked genes (%)", "ylabel": "Per-site median r", "ylim": [0, 0.5], "x_categorical": true, "direct_labels": true, "end_label": "SCP2000 + PPCA"}
+G	G	Pathway masking	51.0	181.5	52.5	43.0	bar_grouped	data/E_pathways.tsv		{"own": "scp", "ylabel": "Within-study r", "ylim": [0, 0.62], "yticks": [0, 0.2, 0.4], "show_values": false}
+H	H	Anchor-site assimilation	105.0	181.5	42.0	43.0	timecourse	data/F_sentinel.tsv		{"xlabel": "Anchor sites (K)", "ylabel": "Median r", "ylim": [0.38, 0.63], "x_categorical": true, "direct_labels": false, "legend_loc": "below", "legend_ncol": 2}
+I	I	Proteome	147.8	181.5	24.2	40.0	bar_grouped	data/F_proteome.tsv		{"own": "scp2000", "ylabel": "Proteome median r", "ylim": [0, 0.9], "yticks": [0, 0.4, 0.8]}

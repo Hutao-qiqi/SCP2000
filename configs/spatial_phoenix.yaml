@@ -1,0 +1,33 @@
+# Spatial H&E Histopathology -> Phosphoproteome Configuration
+backbone:
+  library: timm
+  model_name: vit_giant_patch14_reg4_dinov2
+  img_size: 224
+  embed_dim: 1536
+  num_heads: 24
+  mlp_layer: swiglu_packed_gate_first
+  image_mean: [0.707223, 0.578729, 0.703617]
+  image_std: [0.211883, 0.230117, 0.177517]
+
+upstream_flow_projection:
+  huggingface_repo: peng-lab/phoenix
+  upstream_license: PolyForm-Noncommercial-1.0.0
+  checkpoint_filename: flow_model.pth
+  sha256: 48f1b43e87e660ab74ee7474f5575ef131800f75b5ee07fd3673be08db29c6a0
+  spatial_reference_stats_filename: stats_table.npz
+  ode_solver: rk4
+  rk4_steps: 4
+  adaptive_rtol: 1.0e-5
+  adaptive_atol: 1.0e-5
+  max_allowed_tolerance: 1.0e-3
+  mc_samples_default: 8
+  report_mc_sampling_variance: true
+  cross_tile_mixing_in_flow: false
+
+decoder:
+  huggingface_repo: HuTaoqiqi/SCP2000
+  bundle_relpath: weights/scp2000_frozen_ensemble.pt
+  bundle_sha256: 091c6ea2e507a5be0f3c1e1c8c2d873170c6e6f49276052d0a9839830ed6a4f7
+  precision: float32
+  allow_tf32: false
+  within_cohort_center: false

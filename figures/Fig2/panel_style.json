@@ -1,0 +1,59 @@
+{
+  "data/E1_529subunits_heatmap.tsv": {
+    "track_labels": [
+      "Complex",
+      "Depletion",
+      "Active sites"
+    ],
+    "track_legend": [
+      [
+        "Ribosome",
+        "#D6453E"
+      ],
+      [
+        "Mediator",
+        "#6C5CE7"
+      ],
+      [
+        "Integrator",
+        "#9F7AEA"
+      ],
+      [
+        "Pol II",
+        "#C084FC"
+      ],
+      [
+        "Proteasome",
+        "#E08A2E"
+      ],
+      [
+        "V-ATPase",
+        "#F6AD55"
+      ],
+      [
+        "Initiation",
+        "#F28B82"
+      ],
+      [
+        "Spliceosome",
+        "#60A5FA"
+      ],
+      [
+        "Replisome",
+        "#2B6CB0"
+      ],
+      [
+        "Chaperonin",
+        "#B7791F"
+      ],
+      [
+        "Mitoribosome",
+        "#1F9D8B"
+      ],
+      [
+        "OXPHOS",
+        "#68D391"
+      ]
+    ]
+  }
+}

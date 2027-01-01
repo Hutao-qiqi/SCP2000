@@ -1,0 +1,70 @@
+cff-version: 1.2.0
+title: "SCP2000: Cross-Scale Transcriptome-to-Phosphoproteome Inference SDK and Reproducibility Suite"
+message: "All software intellectual property rights belong solely to Shuye Liu. If you use SCP2000 in academic research, please cite the preferred-citation manuscript below."
+type: software
+authors:
+  - family-names: "Liu"
+    given-names: "Shuye"
+    orcid: "https://orcid.org/0009-0005-7261-7514"
+    email: "liushuye@whu.edu.cn"
+repository-code: "https://github.com/Hutao-qiqi/SCP2000"
+url: "https://scp2000.cloud"
+license: "Apache-2.0"
+doi: "10.5281/zenodo.25411523"
+preferred-citation:
+  type: article
+  title: "Resolving the phosphoproteome across scales from transcriptomes"
+  authors:
+    - family-names: "Liu"
+      given-names: "Shuye"
+      orcid: "https://orcid.org/0009-0005-7261-7514"
+      email: "liushuye@whu.edu.cn"
+    - family-names: "Wang"
+      given-names: "Shentao"
+    - family-names: "Wang"
+      given-names: "Guan"
+      email: "guanwang@whu.edu.cn"
+    - family-names: "Liu"
+      given-names: "Zheming"
+      email: "ZhemingLiu@whu.edu.cn"
+    - family-names: "Gong"
+      given-names: "Ke"
+      email: "kegong@whu.edu.cn"
+  year: 2026
+  journal: "bioRxiv"
+  doi: "10.64898/2026.11.29.769864"
+  url: "https://www.biorxiv.org/content/10.64898/2026.11.29.769864v2"
+  notes: "Revised manuscript title; bioRxiv v1 preprint posted as: Virtual phosphoproteomics systematically maps kinase signaling and therapy response across human cancers"
+references:
+  - type: dataset
+    title: "SCP2000 Model Weights, Source Data, and Supplementary Tables"
+    authors:
+      - family-names: "Liu"
+        given-names: "Shuye"
+      - family-names: "Wang"
+        given-names: "Shentao"
+      - family-names: "Wang"
+        given-names: "Guan"
+      - family-names: "Liu"
+        given-names: "Zheming"
+      - family-names: "Gong"
+        given-names: "Ke"
+    year: 2026
+    doi: "10.5281/zenodo.25411519"
+    license: "CC-BY-NC-4.0"
+  - type: dataset
+    title: "SCP2000 Atlas Cohort Registry and Metadata"
+    authors:
+      - family-names: "Liu"
+        given-names: "Shuye"
+      - family-names: "Wang"
+        given-names: "Shentao"
+      - family-names: "Wang"
+        given-names: "Guan"
+      - family-names: "Liu"
+        given-names: "Zheming"
+      - family-names: "Gong"
+        given-names: "Ke"
+    year: 2026
+    doi: "10.5281/zenodo.23538499"
+    license: "CC-BY-NC-4.0"

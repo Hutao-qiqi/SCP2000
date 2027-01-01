@@ -1,0 +1,19 @@
+panel	legend	title	x_mm	y_mm	w_mm	h_mm	type	table	query	kwargs
+A	A		22.5	2.6	75.5	13.6	heatmap_annotated	data/A_cptac_30_29_rtks.tsv		{}
+B	B		134.0	3.6	31.5	18.8	forest	data/Fig7a_PDXE_10_IGF1R_Vivo.tsv		{}
+C	C		16.0	33.8	51.0	19.4	heatmap_annotated	data/A_heatmap.tsv		{}
+D	D		84.5	33.6	20.0	20.0	roc	data/A_roc.tsv		{}
+E	E		125.8	33.1	46.0	19.5	quadrant_scatter	data/Fig7a_ISPY2_Ganitumab_PerPatient.tsv		{}
+F	F		19.5	62.6	83.0	20.6	heatmap_annotated	data/Fig7c_D1_WT_Line_Scores.tsv		{}
+G	G		124.5	62.2	20.0	17.6	forest	data/Fig7c_D1_RPPA_Validation.tsv		{}
+H	H		155.5	62.2	16.3	17.6	forest	data/H_egfr_wt_crispr_chain.tsv		{}
+I	I		16.0	91.0	35.0	17.5	heatmap_annotated	data/Fig7b_SJSTEN_PerSample_Grad.tsv		{}
+J	J		68.5	91.0	29.0	17.5	violin_box	data/Fig7d_TEN_Proteomics_PerFeature.tsv		{}
+K	K		113.5	90.2	58.3	20.0	quadrant_scatter	data/D_tahoe.tsv		{}
+L	L		14.5	122.0	79.0	21.0	line_ci	data/H_km_sunitinib_514.tsv		{}
+M	M		128.0	121.5	29.5	22.5	forest	data/Fig7e_18Cohorts_Pooled.tsv		{}
+N	N		8.5	155.5	25.0	25.0	image	assets/unit7_assets/out/Fig7F_visium_biopsy1_flip.png		{}
+O	O		46.0	158.0	26.5	21.0	violin_box	data/Fig7f_FLT4_Visium_5Slides.tsv		{}
+P	P		100.0	157.0	21.0	22.0	forest	data/G_kirc_cox.tsv		{}
+Q	Q		131.8	161.0	40.0	18.0	line_ci	data/J_km_pantcga_he_288.tsv		{}
+R	R		14.5	189.2	157.3	31.0	image	assets/unit7_assets/out/Fig7E_xenium690k_roi20x_v2.png		{}

@@ -1,0 +1,9 @@
+{
+  "source": "TABLE_CROSSMODAL_4TIERS_SUBSPACE.tsv",
+  "source_sha256": "77acf0359f78dc44140c7e6c344e8ead2e705aa0bda25e97a621ba81ff31e92a",
+  "contour_sha256": "726f5b0b92fe717179b19fa3a54e58867fe49faae80cdbb2246d34ed03269ff8",
+  "abs_cos_theta": {
+    "Total phospho": 0.0732,
+    "Catalytic phospho": 0.8094
+  }
+}

@@ -1,0 +1,395 @@
+{
+  "schema": "shared_program_audit_contract_v1",
+  "design_commit": "3df616d432031290ef3b4cf94515f1fc27e06df4",
+  "architecture_design": {
+    "commit": "3df616d432031290ef3b4cf94515f1fc27e06df4",
+    "sha256": "8ad4e0d3b6b837f926d6c76ad7873daa993bf015111ae8ab6aa1fa8dcdfb4726",
+    "bytes": 11842
+  },
+  "design_path": "docs/v2_architecture/V2_ARCHITECTURE_DESIGN_20261123.md",
+  "brief_path": "docs/v2_architecture/V2_ARCHITECTURE_BRIEF_20261123.md",
+  "identity_fields": [
+    "design_sha256",
+    "code_sha256",
+    "input_manifest_sha256",
+    "seal_manifest_sha256"
+  ],
+  "optional_identity_fields": [
+    "brief_sha256"
+  ],
+  "evidence_kind": "real_input_semisynthetic",
+  "allowed_seeds": [
+    1,
+    2,
+    3
+  ],
+  "species_taxon_id": 9606,
+  "program_dimension": 64,
+  "condition_dimension": 256,
+  "site_axis_size": 133113,
+  "parent_axis_size": 9989,
+  "raw_feature_dimensions": {
+    "site_context": 63,
+    "masked_llr": 7,
+    "kinase": 404,
+    "af": 27,
+    "esm_residue": 1280
+  },
+  "dynamic_budget": {
+    "shared_program_target_fraction": 0.75,
+    "residual_reference_fraction": 0.15,
+    "stage1_shared_program_reference_fraction": 0.8,
+    "role": "hard_gate"
+  },
+  "common_numeric_gates": [
+    [
+      "module_gradient_norm",
+      ">",
+      0
+    ],
+    [
+      "module_relative_parameter_update",
+      ">",
+      0
+    ]
+  ],
+  "required_operational_decisions": [
+    "transmission_abs_tolerance",
+    "transmission_relative_tolerance",
+    "bridge_alignment_min_relative_reduction",
+    "bridge_alignment_tail_relative_change_max",
+    "negative_zero_pcc_abs_max",
+    "negative_zero_r2_max",
+    "accounting_abs_tolerance"
+  ],
+  "unquantified_requirements": [
+    {
+      "id": "transmission_expectation",
+      "requirement": "Intervention effects must agree with an analytical expectation preregistered in each task; absolute and relative tolerances require an explicit approved decision."
+    },
+    {
+      "id": "bridge_convergence",
+      "requirement": "The design requires alignment convergence but does not state a loss-reduction or plateau tolerance."
+    },
+    {
+      "id": "bridge_and_f_negative_zero",
+      "requirement": "The design says transfer/slope signal returns to zero; the numerical bound requires an explicit approved decision.",
+      "suggestion_only": {
+        "pcc_abs_max": 0.05,
+        "r2_max": 0.02
+      }
+    },
+    {
+      "id": "f_accounting_tolerance",
+      "requirement": "Every element of both F accounting conventions must be checked; any numerical tolerance must be explicit and approved."
+    }
+  ],
+  "modules": {
+    "site_tower": {
+      "title_zh": "Steady-State Site Tower",
+      "required_heldout_axes": [
+        "site"
+      ],
+      "numeric_gates": [
+        [
+          "depth1_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "depth2_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "depth1_relative_parameter_update",
+          ">",
+          0.0001
+        ],
+        [
+          "depth2_relative_parameter_update",
+          ">",
+          0.0001
+        ],
+        [
+          "positive_s1_r2",
+          ">=",
+          0.7
+        ],
+        [
+          "positive_s1_pcc",
+          ">=",
+          0.85
+        ],
+        [
+          "negative_s1_r2",
+          "<=",
+          0.02
+        ],
+        [
+          "negative_s1_pcc",
+          "abs<=",
+          0.05
+        ],
+        [
+          "injected_signal_retention_in_D",
+          ">=",
+          0.8
+        ]
+      ]
+    },
+    "film": {
+      "title_zh": "Three-Layer Zero-Initialized FiLM",
+      "required_heldout_axes": [
+        "site"
+      ],
+      "numeric_gates": [
+        [
+          "film1_gamma_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "film1_beta_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "film2_gamma_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "film2_beta_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "film3_gamma_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "film3_beta_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "film1_gamma_effective_amplitude",
+          ">",
+          0
+        ],
+        [
+          "film1_beta_effective_amplitude",
+          ">",
+          0
+        ],
+        [
+          "film2_gamma_effective_amplitude",
+          ">",
+          0
+        ],
+        [
+          "film2_beta_effective_amplitude",
+          ">",
+          0
+        ],
+        [
+          "film3_gamma_effective_amplitude",
+          ">",
+          0
+        ],
+        [
+          "film3_beta_effective_amplitude",
+          ">",
+          0
+        ],
+        [
+          "initial_steady_equivalence_max_abs_error",
+          "==",
+          0
+        ],
+        [
+          "positive_unseen_site_r2",
+          ">=",
+          0.65
+        ],
+        [
+          "terminal_only_delta_r2_ci_low",
+          ">",
+          0
+        ],
+        [
+          "negative_condition_shuffle_r2",
+          "<=",
+          0.02
+        ],
+        [
+          "steady_output_relative_change",
+          "<",
+          0.05
+        ]
+      ]
+    },
+    "condition_anchor": {
+      "title_zh": "Condition Encoding and Anchor Contrast",
+      "required_heldout_axes": [
+        "study"
+      ],
+      "numeric_gates": [
+        [
+          "condition_encoder_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "drift_ratio",
+          "<",
+          1
+        ],
+        [
+          "positive_heldout_study_same_sign_rate",
+          ">=",
+          0.85
+        ],
+        [
+          "negative_pair_permutation_same_sign_rate",
+          ">=",
+          0.47
+        ],
+        [
+          "negative_pair_permutation_same_sign_rate",
+          "<=",
+          0.53
+        ],
+        [
+          "zero_condition_delta_U_dot_L_max_abs",
+          "==",
+          0
+        ],
+        [
+          "zero_condition_steady_output_max_abs_change",
+          "==",
+          0
+        ],
+        [
+          "paired_control_steady_max_abs",
+          "==",
+          0
+        ],
+        [
+          "paired_control_nonconditional_max_abs",
+          "==",
+          0
+        ],
+        [
+          "injected_difference_retention_in_D",
+          ">=",
+          0.8
+        ]
+      ],
+      "matched_anchored_comparator_role": "hard_gate: drift_ratio < actual frozen anchored_v1 measurement AND < 1.0; identical FIT/DEV populations, state pairs, masks, inputs and scorer; missing preregistration or measurement is contract_decision_required; historical 0.50-0.73 is background only"
+    },
+    "ptm_bridge": {
+      "title_zh": "Cross-Modal State Bridge",
+      "required_heldout_axes": [
+        "state",
+        "parent"
+      ],
+      "numeric_gates": [
+        [
+          "trimodal_dev_alignment_cosine",
+          ">=",
+          0.75
+        ],
+        [
+          "positive_rna_transfer_D_pcc",
+          ">=",
+          0.5
+        ],
+        [
+          "masked_parent_fraction",
+          "==",
+          0.5
+        ],
+        [
+          "bridge_input_target_site_overlap_count",
+          "==",
+          0
+        ],
+        [
+          "bridge_input_target_parent_overlap_count",
+          "==",
+          0
+        ],
+        [
+          "heldout_train_parent_overlap_count",
+          "==",
+          0
+        ],
+        [
+          "rna_inference_bridge_call_count",
+          "==",
+          0
+        ],
+        [
+          "removed_bridge_rna_D_max_abs_change",
+          "==",
+          0
+        ]
+      ]
+    },
+    "f_slope": {
+      "title_zh": "Parent-Coupled Site Slope",
+      "required_heldout_axes": [
+        "site"
+      ],
+      "numeric_gates": [
+        [
+          "f_slope_gradient_norm",
+          ">",
+          0
+        ],
+        [
+          "D_exclusive_gradient_norm_from_F_loss",
+          "==",
+          0
+        ],
+        [
+          "D_exclusive_parameter_update_from_F_loss",
+          "==",
+          0
+        ],
+        [
+          "positive_s1_slope_r2",
+          ">=",
+          0.7
+        ],
+        [
+          "F_intervention_D_max_abs_change",
+          "==",
+          0
+        ]
+      ],
+      "required_elementwise_accounting": [
+        "f_old",
+        "delta_p",
+        "delta_alpha",
+        "f_new",
+        "dynamic",
+        "prediction",
+        "target",
+        "nir_prediction_old",
+        "nir_prediction_new",
+        "nir_target_old",
+        "nir_target_new"
+      ]
+    }
+  },
+  "guard_source_path": "src/shared_program/final_release_guard.py",
+  "guard_source_sha256": "2e2d45ce92b761ab8a5ae05ce4c3f359799454e095e8c9ef7be64ff9d2f4a67f",
+  "guard_module": {
+    "path": "src/shared_program/final_release_guard.py",
+    "sha256": "2e2d45ce92b761ab8a5ae05ce4c3f359799454e095e8c9ef7be64ff9d2f4a67f"
+  }
+}

@@ -1,0 +1,12 @@
+panel	legend	title	x_mm	y_mm	w_mm	h_mm	type	table	query	kwargs
+A	A		1.5	1.5	171.0	30.0	image	assets/figs22_lowdim/out/FigS22A_lowdim_schematic.png		{}
+B	B		1.5	33.5	84.0	58.0	timecourse	data/B_spectrum.tsv		"{""xlabel"": ""Principal axis rank (k)"", ""ylabel"": ""Cumulative variance"", ""ylim"": [0.0, 1.07], ""x_categorical"": true, ""legend_loc"": ""lower right""}"
+C	C		88.0	33.5	42.5	58.0	timecourse	data/C_matched_k.tsv		"{""xlabel"": ""Dimension (k)"", ""ylabel"": ""Kinase activity (r)"", ""ylim"": [0.0, 0.56], ""x_categorical"": true, ""legend_loc"": ""upper left""}"
+	C		132.0	36.7	40.5	54.8	bar_grouped	data/C_foundation.tsv		"{""ylabel"": ""Target AUROC"", ""ylim"": [0.0, 1.06], ""yticks"": [0.0, 0.5, 1.0], ""own"": ""SCP2000"", ""show_values"": false, ""legend"": true, ""ref_y"": 0.5}"
+D	D		1.5	93.5	38.0	60.0	timecourse	data/D_jacobian.tsv		"{""xlabel"": ""Top genes (%)"", ""ylabel"": ""Jacobian energy (%)"", ""ylim"": [0.0, 118.0], ""x_categorical"": true, ""legend_loc"": ""upper left""}"
+	D		40.5	92.8	45.0	60.7	bar_grouped	data/D_modules.tsv		"{""horizontal"": true, ""xlabel"": ""Catalytic activity (r)"", ""xlim"": [-0.08, 0.42], ""xticks"": [0.0, 0.2, 0.4], ""own"": ""SCP2000"", ""show_values"": false, ""legend"": true}"
+E	E		88.0	93.5	42.5	60.0	timecourse	data/E_dropout.tsv		"{""xlabel"": ""Gene dropout (%)"", ""ylabel"": ""Site correlation (r)"", ""ylim"": [0.0, 0.78], ""x_categorical"": true, ""legend_loc"": ""upper left""}"
+	E		132.0	96.7	40.5	56.8	bar_grouped	data/E_panels.tsv		"{""ylabel"": ""Off-chip site (r)"", ""ylim"": [0.0, 0.54], ""yticks"": [0.0, 0.2, 0.4], ""own"": ""SCP2000"", ""show_values"": false, ""legend"": true}"
+F	F		1.5	155.5	53.5	68.0	bar_grouped	data/F_subspace.tsv		"{""ylabel"": ""32-D subspace overlap"", ""ylim"": [0.0, 1.02], ""yticks"": [0.0, 0.5, 1.0], ""own"": ""SCP2000"", ""show_values"": false, ""legend"": true}"
+	F		57.0	155.5	56.0	68.0	bar_grouped	data/F_perturb_ms.tsv		"{""ylabel"": ""TF phosphosite (r)"", ""ylim"": [-0.015, 0.145], ""yticks"": [0.0, 0.05, 0.1], ""own"": ""64-D SCP2000"", ""show_values"": false, ""legend"": true}"
+	F		115.0	155.5	57.5	68.0	bar_grouped	data/F_virtual_cell.tsv		"{""ylabel"": ""JAKi retrieval AUROC"", ""ylim"": [0.0, 1.12], ""yticks"": [0.0, 0.5, 1.0], ""own"": ""SCP2000"", ""show_values"": false, ""legend"": true, ""ref_y"": 0.5}"

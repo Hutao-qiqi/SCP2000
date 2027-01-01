@@ -1,0 +1,135 @@
+{
+  "schema": "shared_program_m1_functional_plan_v1",
+  "status": "preregistration_template",
+  "seed": 1,
+  "fixed_scope": "Rev2.2 human CPTAC Tumor FIT1890/DEV475 plus separately SHA-verified V6/CCLE/DecryptM/CAF/BOEC; 204 CPTAC NAT cases completely blind; 11 PTM-only normal-tissue studies masked; historical VAL not used for selection",
+  "overall_dynamic_budget": "Rev2.2 read-only on identical DEV tumor/V6 anchored cohorts: report shared U·L, gated residual and complete D RMS with population SHA. Scientific selection uses site PCC/fixed-pair and module ablation gains, not RMS ratio thresholds.",
+  "selection": {
+    "site_limit_per_role": 512,
+    "minimum_scored_sites_per_role": 32,
+    "minimum_scored_parents": 8,
+    "minimum_dev_rows": 16,
+    "maximum_dev_rows": 32,
+    "maximum_parent_context": 128,
+    "minimum_state_pairs_per_role": 12,
+    "batch_samples": 64,
+    "batch_parents": 8,
+    "mode_order": [
+      "tissue",
+      "single_lineage"
+    ],
+    "batch_rule": "Use the first feasible declared mode. Order entire parent groups and DEV donor blocks by SHA256(seed, canonical identity), include all sites of each selected parent from the 133113-site catalogue, and score only the frozen cohort/tier intersection. FIT batches uniformly draw available parents and rows or ordered pairs without replacement within each draw."
+  },
+  "optimizer": {
+    "name": "AdamW",
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "selection_budget": 1,
+    "checkpoint_rule": "Last scheduled FIT-only step. No early stopping, hyperparameter sweep, or DEV model selection.",
+    "steps": {
+      "site_tower": 600,
+      "film": 900,
+      "condition_anchor": 500,
+      "ptm_bridge": 900,
+      "f_slope": 450
+    },
+    "bridge_alignment_steps": 400,
+    "f_steady_steps": 150,
+    "gradient_rule": "Maximum L2 norm over pre-optimizer gradients; report initial-to-final and stage-specific actual parameter updates.",
+    "ordered_state_difference": {
+      "primary": "magnitude_MSE",
+      "auxiliary_direction": "squared_hinge_margin_0.5_times_0.1_scaled_by_FIT_target_power",
+      "auxiliary_cosine": "1_minus_cosine_times_0.1_scaled_by_FIT_target_power",
+      "no_validation_in_loss": true
+    }
+  },
+  "numeric_decisions": {
+    "transmission_abs_tolerance": 0.00001,
+    "transmission_relative_tolerance": 0.0001,
+    "bridge_alignment_min_relative_reduction": 0.3,
+    "bridge_alignment_tail_relative_change_max": 0.05,
+    "negative_zero_pcc_abs_max": 0.05,
+    "negative_zero_r2_max": 0.02,
+    "negative_zero_rms_relative_max": 0.1,
+    "accounting_abs_tolerance": 0.00001,
+    "teacher_rank_relative_tolerance": 0.000001,
+    "teacher_nonzero_abs_tolerance": 0.000001
+  },
+  "paired_bootstrap": {
+    "units": [
+      "parent",
+      "state"
+    ],
+    "confidence_level": 0.95,
+    "replicates": 1000,
+    "seed": 1,
+    "method": "Crossed resampling of parent and within-state whole donor blocks, paired arms and shared target; percentile interval of R2(full) minus R2(terminal-only). State categories remain fixed strata."
+  },
+  "modules": {
+    "site_tower": {
+      "orthogonal_training": "Use measured FIT S0 observation counts only for min(sqrt(n_s/200),1). Fit the full-parent zero-mean loading deviation with within-parent centered weighted MSE and tau_div, fit the common term with within-study centered masked MSE and a 0.1 sample-mean penalty, plus 0.5 weighted masked total reconstruction MSE on FIT S0 observations. No supervision mask defines the static parent projection. Rev2.2: include full-sequence ESM2 pooled mean and std in Depth1; second teacher coordinate is motif-PC1 times signed FIT-only parent-fold-PC1, with both signs represented. Equal-budget negative shuffles within-parent local motifs and full-parent pooled feature assignments.",
+      "implant_formula": "Rev2.2: FIT RNA PCA activity x real Kinase404 local motif; one program coordinate explicitly encodes the same motif multiplied by a signed FIT-only PCA of complete-parent ESM2_L33 means. Both positive and opposing parent-fold responses appear; hold out S1 site identities.",
+      "analytical_intervention_formula": "D_full-D_zero_static=(1+rho*tanh(raw))*(Usteady+deltaU) dot Lstatic; both condition and residual are disabled for the steady assay.",
+      "permutation_domain": "Fixed FIT/DEV within-parent site-content shuffle AND independent deranged selected full-protein ESM2 mean/std parent assignments, retaining all original response targets and sample RNA."
+    },
+    "film": {
+      "reference_method": "fit_study_mean",
+      "reference_eligibility": "Use all authorized same-study same-mode FIT RNA as fixed reference-only membership. Candidate DEV studies must have that reference membership before held-out study selection. No DEV reference rows or inferred biological states.",
+      "implant_formula": "T(i,s)=tau*sum_128 A(i,j)*M(s,j)/sqrt(128). A is signed PCA of real FIT RNA minus fixed group references and M is signed PCA of real FIT Kinase404. Parent-center M against FIT sites; tau gives unit FIT target RMS. Supplemental teacher uses finite real off-diagonal distance <=12 Angstrom neighbors and softmax(A1*M1/1) to average M2, multiplied by A2, with zero at isolated sites. Fit its scale on FIT only.",
+      "analytical_intervention_formula": "For each layer and all layers, D_full-D_off=(1+rho*tanh(raw))*deltaU dot (deltaL_full-deltaL_off). Residual, F increment, and steady path are disabled in the isolation assay.",
+      "permutation_domain": "Derange donor blocks of the same size within each split, study and mode; shuffle the entire anchored RNA condition for deltaU and all enabled FiLM simultaneously while original response labels remain fixed.",
+      "comparators": "Full three-layer, none, and complete terminal gamma/beta with hidden width 128 and full K64 deltaU. Only the FiLM switches differ. Shared seeds, FIT batches, losses, optimizer budgets and checkpoint rules."
+    },
+    "condition_anchor": {
+      "paired_control_route": "Rev2.2 authenticated pure-tumor ordered quiescent/proliferative cell-cycle holoenzyme state contrasts across CPTAC Tumor cohorts; relative FIT cohort reference anchors for cross-study transfer; zero NAT RNA/protein/phospho opens.",
+      "paired_input_scope": "Only verified tumor state, study, holoenzyme prior and FIT/DEV sample roles from authenticated CPTAC Tumor cohorts; all 204 NAT cases are M4-only.",
+      "heldout_study_selection": "Predeclare ordered state transitions and holdout study group by immutable identity; FIT controls supply group references and scales; score DEV studies without using DEV outcomes for sample or model selection.",
+      "implant_formula": "8-dimensional signed FIT anchored RNA PCA state contrast multiplied by site Kinase404 parent-centered motif; train with amplitude MSE, 0.5-margin Smooth Hinge sign and direction cosine; paired FIT-only scaling and no NAT.",
+      "explicit_reference_states": [
+        "nat",
+        "normal",
+        "control",
+        "baseline",
+        "untreated",
+        "vehicle"
+      ],
+      "analytical_intervention_formula": "D_full-D_zero_condition=(1+rho*tanh(raw_full))*A_full-(1+rho*tanh(raw_zero))*A_zero, where A=Usteady dot Lstatic+deltaU dot (Lstatic+deltaL).",
+      "isolation": "Fixed nonzero sample-invariant steady coefficients cancel in FIT pair differences; residual is off during both training and main scoring. Include a second same-checkpoint full residual intervention and reconcile its separate raw factors.",
+      "permutation_domain": "Within split, study and mode, derange state-side donor partners and independently reverse pair orientation by seeded coin flip; the ordered original difference target does not move.",
+      "drift_formula": "Within each ordered state transition represented in at least two DEV studies, compute RMS of per-study mean predicted state contrasts about the pooled transition mean divided by RMS of within-study predicted state contrasts about their study mean. Pool both squared deviations over transitions, donors and identical sites before taking their RMS ratio."
+    },
+    "ptm_bridge": {
+      "whole_parent_mask": "Draw exactly half of each sample's observed mother protein IDs without replacement at every training step and mask all their sites together. An odd eligible parent population cannot satisfy exact half and is blocked. Force the scheduled response FIT target parent into the queried half for eligible no-RNA response rows. Disjoint response-training and DEV score parents are preregistered using fixed parent order. Alignment loss is FIT MSE plus 0.1 symmetric InfoNCE with temperature 0.1 and cosine LR annealing.",
+      "implant_formula": "Rev2.2 align CPTAC Tumor FIT/DEV RNA/protein/PTM modalities on FIT-study-centered cohorts; train no-RNA complete-parent-masked transfer on disjoint FIT tumor states with RNA withheld, validate on held-out DEV pure-RNA cancer states and held-out mother proteins. Zero NAT and 11 normal-tissue PTM studies masked.",
+      "analytical_intervention_formula": "RNA forward before and after deleting the training bridge has no path from its parameters, so D_before-D_after is elementwise zero.",
+      "permutation_domain": "Derange donor blocks within authorized no-RNA FIT study/mode strata with equal optimization budget and unchanged original targets."
+    },
+    "f_slope": {
+      "input_proof": "Before any optimizer step, materialize F0 on the fixed scored S0 sites and FIT-study-centered deltaP on the complete mother-protein axis for the first selected FIT sample. Require finite shape-aligned actual outputs and record their SHA256. No DEV outcome or score is evaluated by this proof.",
+      "implant_formula": "alpha_star(s)=0.25*first signed FIT Kinase404 PC standardized on FIT sites. deltaF_star(i,s)=real FIT-study-centered RNA-derived deltaP(i,parent(s))*alpha_star(s). Joint score target uses original RNA-derived F0 plus FIT-scaled steady teacher and deltaF_star.",
+      "analytical_intervention_formula": "Changing only deltaP to zero changes deltaF, so D_full-D_no_deltaP is elementwise zero. Both retained residual views subtract the exact same F from prediction and target for each convention.",
+      "permutation_domain": "Derange complete RNA-derived deltaP donor blocks independently within FIT and DEV study/mode, preserving whole mother-protein vectors and original deltaF_star labels.",
+      "negative_slope_metrics": "R2 and Pearson of final predicted deltaF to original deltaF_star. Also retain raw alpha RMSE, norm ratio, and calibration slope.",
+      "nir_scoring": "Use the authorized frozen NIR score kernel with the same predeclared fixed DEV gallery clusters and score mask for both conventions; record independently matched residual matrices."
+    }
+  },
+  "training_population_policy": {
+    "normal_organ_observation_count": 0,
+    "nat_total_blind_cases": 204,
+    "ptm_only_excluded_normal_studies_count": 11,
+    "cptac_tumor_fit": 1890,
+    "cptac_tumor_dev": 475,
+    "supplementary_state_roles": [
+      "V6",
+      "CCLE",
+      "DecryptM",
+      "CAF",
+      "BOEC"
+    ],
+    "selection_roles": [
+      "FIT",
+      "DEV"
+    ],
+    "heldout_validation_role": "M4_EXPLICIT_APPROVAL"
+  }
+}

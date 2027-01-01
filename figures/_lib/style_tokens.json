@@ -1,0 +1,434 @@
+{
+ "_note": "Shared SCP2000 publication figure design tokens consumed by _lib/fs_tokens.py.",
+ "font": {
+  "family": "SCP Sans",
+  "ttf_dir": "",
+  "base": "System sans-serif fallback stack: Arial, Liberation Sans, Helvetica, and DejaVu Sans (install fontconfig / fonts-liberation on headless Linux)."
+ },
+ "size_pt": {
+  "tick": 7.5,
+  "label": 8.0,
+  "title": 8.0,
+  "note": 7.4,
+  "tag": 9.0
+ },
+ "line_pt": {
+  "axis": 0.4,
+  "ref": 0.3,
+  "data": 0.8,
+  "err": 0.4
+ },
+ "panel_tag": {
+  "main": "uppercase",
+  "supp": "uppercase",
+  "weight": "bold"
+ },
+ "method": {
+  "SCP2000": "#5A9EE0",
+  "mRNA": "#F5A05A",
+  "MS": "#A587D6",
+  "baseline": [
+   "#7A7A7A",
+   "#A8A8A8",
+   "#D4D4D4"
+  ],
+  "permuted": "#D4D4D4"
+ },
+ "grey": {
+  "G1": "#D4D4D4",
+  "G2": "#8F8F8F",
+  "G3": "#5E5E5E",
+  "INK": "#222222"
+ },
+ "background": {
+  "zebra": "#F7F9FB",
+  "ours_band": "#EEF5FC"
+ },
+ "diverging": [
+  "#4A90C8",
+  "#A9CFE8",
+  "#F7F7F7",
+  "#F6AC9B",
+  "#E8625C"
+ ],
+ "continuous": [
+  "viridis",
+  "plasma",
+  "mako",
+  "rocket"
+ ],
+ "category_note": "\u7c7b\u522b\u8272\u677f\u6309\u53c2\u8003\u6587\u732e\u8272\u7cfb\u81ea\u7531\u9009\uff08ggsci / matplotlib\uff09\uff0c\u4f46\u4e0d\u5f97\u4f7f\u7528 method \u91cc\u7684\u56db\u79cd\u989c\u8272\uff1b\u540c\u4e00\u7c7b\u522b\u5728\u6574\u5957\u56fe\u4e2d\u540c\u8272\u3002",
+ "tbd": {
+  "text": "[TBD]",
+  "colour": "#E5383B",
+  "style": "italic"
+ },
+ "subtitle": {
+  "colour": "#222222",
+  "rule": "\u526f\u6807\u9898\u7981\u6b62\u7528\u7070\u8272"
+ },
+ "category16": [
+  "#F28E2B",
+  "#59A14F",
+  "#B07AA1",
+  "#EDC948",
+  "#FF9DA7",
+  "#9C755F",
+  "#8CD17D",
+  "#D37295",
+  "#7E4FBF",
+  "#FFBE7D",
+  "#A0CBE8",
+  "#F1CE63",
+  "#D4A6C8",
+  "#86BCB6",
+  "#B6992D",
+  "#E377C2"
+ ],
+ "diverging_vivid": [
+  "#053061",
+  "#4A90C8",
+  "#A9CFE8",
+  "#F7F7F7",
+  "#F6AC9B",
+  "#E8625C",
+  "#67001F"
+ ],
+ "sequential_magnitude": [
+  "rocket_r",
+  "mako_r",
+  "viridis"
+ ],
+ "vivid_note": "2026-12-06 \u7528\u6237\u66f4\u65b0\uff08RULES \u00a725 \u8986\u76d6\u65e7\u7248\uff09\uff1a\u8f7b\u58a8\u6de1\u5f69\u3001\u56fe\u95f4\u7d27\uff082.0\u20132.5 mm\uff09\u3001\u56fe\u5185\u677e\uff08\u5145\u88d5\u7559\u767d\uff09\uff0c\u53d6\u6d88\u6d53\u91cd\u9ed1\u6846\u4e0e\u7c89\u5e95\u5e26/\u6591\u9a6c\u7eb9\uff0c\u7981\u7528\u500d\u6570\uff08\u00d7\uff09\u4e0e\u76f8\u5bf9\u589e\u957f\uff08+\u0394\uff09\u3002",
+ "layout_mm": {
+  "panel_gap_h": 2.2,
+  "panel_gap_v": 2.2,
+  "tag_to_content": 1.2,
+  "_source": "2026-12-04 \u5b9e\u6d4b VirTues\uff08Nature 2026\uff09\u3001AlphaGenome\uff08Nature 2026\uff09\u3001\u6fc0\u9176\u7ed3\u6784\u56fe\u8c31\uff08NBT 2026\uff09\u56fe\u9875 300 dpi\uff1a\u5de6\u4fa7\u9762\u677f\u5185\u5bb9\u53f3\u7f18\u5230\u4e0b\u4e00\u9762\u677f\u5b57\u6bcd\u5de6\u7f18\u4e2d\u4f4d 3.8\u20136.5 mm\uff0c\u4e0a\u65b9\u9762\u677f\u5185\u5bb9\u5e95\u5230\u4e0b\u4e00\u9762\u677f\u5b57\u6bcd\u9876\u4e2d\u4f4d 3.6\u20133.9 mm\uff1b\u9762\u677f\u5b57\u6bcd\u7ea6 8 pt \u7c97\u4f53\u3002"
+ },
+ "benchmark_ramp": {
+  "_note": "2026-12-04 \u7528\u6237\u5b9a\uff1abenchmark \u4ece\u6d45\u5230\u6df1\uff1b\u540c\u4e00\u5f20\u56fe\u5185\u989c\u8272\u4e00\u81f4\u3001\u4e0d\u80fd\u5355\u4e00\u8272\u8c03\uff1b\u4e0d\u540c\u4e3b\u56fe\u7684\u8272\u6761\u53ef\u4ee5\u4e0d\u4e00\u6837\uff08\u591a\u6837\u5316\uff09\uff1b\u4e0d\u7528\u9ec4\u7eff\u8272\u3002\u6bcf\u5f20\u56fe\u7528 figure_palette \u6307\u5b9a\u7684\u8272\u6761\uff08\u8865\u5145\u56fe\u8ddf\u968f\u76f8\u5173\u4e3b\u56fe\uff09\uff0c\u57fa\u7ebf\u6309\u5168\u5c40\u56fa\u5b9a\u987a\u5e8f\u5728\u8be5\u8272\u6761\u4e0a\u7b49\u8ddd\u53d6\u8272\uff0cSCP2000 \u6052\u4e3a\u6df1\u7ea2 #B52B33\u3002run.sh \u8bbe\u73af\u5883\u53d8\u91cf FS_FIG\uff0c\u53d6\u8272\u51fd\u6570\u81ea\u52a8\u9009\u8272\u6761\u3002\u968f\u673a/\u6253\u4e71\u5e95\u7ebf\u753b\u7ec6\u7070\u865a\u7ebf\u3002 \u8272\u6761\u53ef\u5199\u6210 {floor, stops}\uff1a\u53ea\u7528 mRNA \u7684\u57fa\u7ebf\uff08rna_only\uff09\u5728 floor \u7070\u9636\u4e0a\u6d45\u2192\u6df1\u53d6\u8272\uff0c\u5176\u4f59\u57fa\u7ebf\u5728 stops \u4e0a\u7b49\u8ddd\u53d6\u8272\u3002Fig1 \u7528 teal_navy\uff082026-12-04 \u7528\u6237\u5b9a\uff1a\u4fdd\u7559\u539f\u9752\u2192\u6df1\u84dd\uff0c\u53ea\u628a mRNA \u7684\u9ec4\u7eff\u6362\u6210\u7070\uff09\u3002",
+  "dark": "#5A9EE0",
+  "order": [
+   "Parent mRNA",
+   "Kinase mRNA",
+   "Substrate mRNA",
+   "Target mRNA",
+   "Multi-cell mRNA",
+   "GSEA",
+   "ssGSEA",
+   "KEGG",
+   "Reactome",
+   "Hallmark",
+   "PROGENy ULM",
+   "PROGENy",
+   "kNN",
+   "Logistic",
+   "Ridge",
+   "LASSO",
+   "scLinear",
+   "T2Pdecoder",
+   "DREAM winner",
+   "scTranslator",
+   "DeepGxP",
+   "scButterfly",
+   "scPair",
+   "sciPENN",
+   "MS protein",
+   "Pred. protein",
+   "SCP2000 (sites)",
+   "SCP2000"
+  ],
+  "aliases": {
+   "Parent mRNA": [
+    "parent mrna",
+    "parent_gene_mrna",
+    "mrna",
+    "own mrna"
+   ],
+   "Kinase mRNA": [
+    "kinase mrna",
+    "kin. mrna",
+    "kinase_mrna"
+   ],
+   "Substrate mRNA": [
+    "substrate mrna",
+    "sub. mrna",
+    "substrate_mrna"
+   ],
+   "Target mRNA": [
+    "target mrna",
+    "target_mrna"
+   ],
+   "Multi-cell mRNA": [
+    "multi-cell mrna",
+    "multicell mrna"
+   ],
+   "GSEA": [
+    "gsea"
+   ],
+   "ssGSEA": [
+    "ssgsea"
+   ],
+   "KEGG": [
+    "kegg"
+   ],
+   "Reactome": [
+    "reactome"
+   ],
+   "Hallmark": [
+    "hallmark"
+   ],
+   "PROGENy": [
+    "progeny",
+    "progeny mlm",
+    "progeny_mlm",
+    "pathway_progeny_mlm"
+   ],
+   "kNN": [
+    "knn",
+    "fit-knn20",
+    "knn20"
+   ],
+   "Ridge": [
+    "ridge",
+    "5-fold ridge",
+    "fullrna_5foldcv_ridge",
+    "oof ridge"
+   ],
+   "LASSO": [
+    "lasso"
+   ],
+   "scLinear": [
+    "sclinear"
+   ],
+   "T2Pdecoder": [
+    "t2pdecoder"
+   ],
+   "DREAM winner": [
+    "dream winner",
+    "guan_dream",
+    "dream"
+   ],
+   "scTranslator": [
+    "sctranslator"
+   ],
+   "DeepGxP": [
+    "deepgxp"
+   ],
+   "scButterfly": [
+    "scbutterfly",
+    "scbutterfly_b"
+   ],
+   "scPair": [
+    "scpair"
+   ],
+   "sciPENN": [
+    "scipenn"
+   ],
+   "MS protein": [
+    "ms protein",
+    "ms_protein_measured",
+    "measured protein",
+    "ms prot.",
+    "ms",
+    "lcm-rppa",
+    "paired lcm-rppa"
+   ],
+   "Pred. protein": [
+    "pred. protein",
+    "rna_predicted_parent_protein",
+    "predicted parent protein",
+    "f0",
+    "pred. f0"
+   ],
+   "SCP2000": [
+    "scp2000",
+    "scp2000_v2",
+    "scp"
+   ],
+   "PROGENy ULM": [
+    "progeny ulm",
+    "progeny_ulm",
+    "pathway_progeny_ulm"
+   ],
+   "SCP2000 (sites)": [
+    "scp2000 (sites)",
+    "scp2000 sites",
+    "v2_pred_sites_091c6ea2",
+    "scp2000 (target)"
+   ],
+   "Logistic": [
+    "logistic",
+    "5-fold logistic"
+   ]
+  },
+  "palettes": {
+   "scp2000": [
+    "#DADADA",
+    "#BFDDD0",
+    "#DCC98E",
+    "#4A9AA5"
+   ],
+   "sand_ink": [
+    "#EAE3D5",
+    "#C3CFD4",
+    "#8AA4B8",
+    "#587898"
+   ],
+   "warm_slate": [
+    "#E9E2D6",
+    "#AEB4B6",
+    "#6B8096",
+    "#4A6584"
+   ],
+   "stone_teal": [
+    "#E6E2DC",
+    "#C9D6D3",
+    "#8DB5B3",
+    "#3E7F86"
+   ],
+   "mist_plum": [
+    "#E4E1EA",
+    "#C3BBD3",
+    "#9488B0",
+    "#5E517F"
+   ],
+   "sky_indigo": [
+    "#E1E8F0",
+    "#B6C8DE",
+    "#7F9CC4",
+    "#3E5A8C"
+   ],
+   "grey_navy": [
+    "#E3E3E3",
+    "#B3B3B3",
+    "#7D7D7D",
+    "#1F2A44"
+   ],
+   "teal_navy": {
+    "floor": [
+     "#DCDCDC",
+     "#A9A9A9"
+    ],
+    "stops": [
+     "#41B6C4",
+     "#1D91C0",
+     "#225EA8",
+     "#24499E"
+    ]
+   }
+  },
+  "figure_palette": {
+   "Fig1": "teal_navy",
+   "Fig2": "sand_ink",
+   "Fig3": "warm_slate",
+   "Fig4": "stone_teal",
+   "Fig5": "mist_plum",
+   "Fig6": "sky_indigo",
+   "Fig7": "grey_navy",
+   "FigS1": "scp2000",
+   "FigS2": "grey_navy",
+   "FigS3": "scp2000",
+   "FigS4": "scp2000",
+   "FigS5": "sand_ink",
+   "FigS6": "sand_ink",
+   "FigS7": "scp2000",
+   "FigS8": "sand_ink",
+   "FigS9": "warm_slate",
+   "FigS10": "stone_teal",
+   "FigS11": "warm_slate",
+   "FigS12": "mist_plum",
+   "FigS13": "mist_plum",
+   "FigS14": "mist_plum",
+   "FigS15": "mist_plum",
+   "FigS16": "sky_indigo",
+   "FigS17": "sky_indigo",
+   "FigS18": "stone_teal",
+   "FigS19": "grey_navy",
+   "FigS20": "grey_navy",
+   "FigS21": "grey_navy",
+   "FigS22": "scp2000"
+  },
+  "default_palette": "scp2000",
+  "rna_only": [
+   "Parent mRNA",
+   "Kinase mRNA",
+   "Substrate mRNA",
+   "Target mRNA",
+   "Multi-cell mRNA"
+  ]
+ },
+ "cima_soft": {
+  "_note": "2026-12-07 \u7528\u6237\u5b9a\uff08RULES \u00a726\uff09\uff1aCIMA \u5f0f\u67d4\u548c\u591a\u8272\u7cfb\u3002\u7c7b\u522b\u8272\u6309\u751f\u7269\u5b66\u5bf9\u8c61\u5206\u914d\uff08\u5668\u5b98\u3001\u7ec6\u80de\u7c7b\u578b\u3001\u961f\u5217\u3001\u7a81\u53d8\u7ec4\uff09\uff0c\u5168\u5957\u540c\u8272\uff1b\u65b9\u6cd5\u6bd4\u8f83\u4ecd\u8d70 benchmark_ramp\uff0c\u4f46\u5206\u5e03\u56fe\u7528 fill_alpha \u6de1\u586b\u5145\u3001\u70b9\u7528\u539f\u8272\u3002",
+  "category": [
+   "#5A9EE0",
+   "#F5A05A",
+   "#A587D6",
+   "#5EC4C8",
+   "#F088A8",
+   "#F4C95D",
+   "#C49A74",
+   "#74C69D",
+   "#EE7B6F",
+   "#8C9CE3"
+  ],
+  "pair": {
+   "case": "#F5A05A",
+   "control": "#5A9EE0"
+  },
+  "scp": "#5A9EE0",
+  "point_alpha": 0.85,
+  "fill_alpha": 0.6,
+  "point_size": 4.0,
+  "max_points": 800,
+  "guide": {
+   "colour": "#6F7883",
+   "lw": 0.7,
+   "dash": [
+    3.0,
+    2.0
+   ]
+  },
+  "callout_lw": 0.8,
+  "seq_soft": [
+   "#FFFFFF",
+   "#FCDDD3",
+   "#F6AC9B",
+   "#EF8576",
+   "#E8625C"
+  ],
+  "div_soft": [
+   "#4A90C8",
+   "#A9CFE8",
+   "#F7F7F7",
+   "#F6AC9B",
+   "#E8625C"
+  ],
+  "_note2": "2026-12-07 \u7528\u6237\uff1a\u592a\u6de1\u89c6\u89c9\u75b2\u52b3\u3001\u5b57\u770b\u4e0d\u6e05\u3002\u7c7b\u522b\u8272\u63d0\u5230\u4e2d\u7b49\u9971\u548c\uff08\u53c2\u7167 CIMA fig2 \u5b9e\u6d4b\u8272\uff09\uff0c\u70b9\u4e0d\u900f\u660e\u5ea6 0.85\uff0c\u5206\u5e03\u586b\u5145 0.4\uff0c\u5bfc\u5f15\u7ebf\u52a0\u6df1\uff1b\u6ce8\u91ca\u5b57\u53f7 7.4\uff0c\u5b57\u8272\u5168\u90e8\u7528 INK\u3002"
+ },
+ "bright_note": "2026-12-07 \u7528\u6237\u5b9a\uff1a\u64a4\u6389\u7ea2\u8272\u4e3b\u8272\u8c03\uff0c\u7167 Nature Genetics \u7528\u660e\u663e\u7684\u4eae\u8272\uff08\u6a59\u3001\u84dd\u3001\u7eff\u3001\u7d2b\u3001\u7ea2\uff09\u3002SCP2000 \u7528\u4eae\u84dd\uff0cmRNA \u6a59\uff0c\u5b9e\u6d4b\u8d28\u8c31\u7eff\uff1b\u7c7b\u522b\u8272\u6309 bright \u987a\u5e8f\uff1b\u4e0d\u7528\u6697\u8272\u8c03\u3002 \u540c\u65e5\u7528\u6237\uff1a\u9971\u548c\u5ea6\u4e0d\u591f\u9ad8 \u2192 \u5168\u90e8\u6362\u6210\u9ad8\u9971\u548c\u7248\u672c\u3002 \u518d\u6539\uff1a\u7528\u6237\u8981\u201c\u6807\u51c6\u753b\u677f\u7684\u4e03\u539f\u8272\u201d\uff0c\u6a59\u3001\u84dd\u6ee1\u9971\u548c\uff08#FF8000\u3001#0066FF\uff09\uff0c\u8d64\u6a59\u9ec4\u7eff\u9752\u84dd\u7d2b\u53d6\u6807\u51c6\u8272\u3002 \u66f4\u6b63\uff1a\u7528\u6237\u8981\u6a59\u3001\u84dd\u9971\u548c\u5ea6\u4f4e\u4e00\u70b9\uff08\u4e0d\u662f\u6ee1\u9971\u548c\uff09\uff0c\u53d6 matplotlib \u6807\u51c6\u8272\u677f tab10 \u7684\u4e03\u8272\u611f\u89c9\u3002 \u518d\u6539\uff1a\u6a59\u84dd\u9971\u548c\u5ea6\u7a0d\u9ad8\u4e00\u70b9\uff08#F7861F\u3001#1670C8\uff09\uff1b\u4e0d\u8981\u7ea2\u914d\u7eff\u2014\u2014\u7eff\u6392\u5230\u7c7b\u522b\u8272\u540e\u9762\uff0c\u8d28\u8c31\u6539\u7d2b\uff0c\u7ea2\u84dd\u70ed\u56fe\u91cc\u7684\u5f3a\u8c03\u548c\u5e76\u6392\u8272\u8f68\u4e0d\u7528\u7eff\u3002 \u518d\u6539\uff1a\u6709\u8272\u6761\u7684\u70ed\u56fe\u4e00\u5f8b\u6807\u51c6\u7ea2\u84dd\uff08RdBu\uff0c\u5e26\u7b26\u53f7\u7528\u84dd-\u767d-\u7ea2\uff0c\u975e\u8d1f\u7528\u767d-\u7ea2\uff09\uff0c\u4e0d\u7528\u6a59/\u7d2b/\u9752/viridis \u8272\u9636\uff1b\u5176\u4f59\u56fa\u5b9a\u7c7b\u522b\u8272\u9971\u548c\u5ea6\u5168\u90e8\u62c9\u9ad8\u3002 \u603b\u7ed3\uff08\u7528\u6237\uff09\uff1a\u52a0\u4e00\u70b9\u70b9\u9971\u548c\u5ea6\u7684\u9a6c\u5361\u9f99\u8272\u8c03\u3002\u7c7b\u522b\u8272\u3001\u65b9\u6cd5\u8272\u3001\u70b9\u3001\u67f1\u90fd\u7528\u9a6c\u5361\u9f99\u8272\uff1b\u6709\u8272\u6761\u70ed\u56fe\u4ecd\u7528\u6807\u51c6\u7ea2\u84dd\u3002",
+ "bright": {
+  "blue": "#5A9EE0",
+  "orange": "#F5A05A",
+  "purple": "#A587D6",
+  "cyan": "#5EC4C8",
+  "pink": "#F088A8",
+  "yellow": "#F4C95D",
+  "latte": "#C49A74",
+  "mint": "#74C69D",
+  "coral": "#EE7B6F",
+  "periwinkle": "#8C9CE3"
+ },
+ "heatmap_rule": {
+  "signed": "RdBu_r centred at 0",
+  "nonnegative": [
+   "#FFFFFF",
+   "#FCDDD3",
+   "#F6AC9B",
+   "#EF8576",
+   "#E8625C"
+  ],
+  "note": "\u6709\u8272\u6761\u7684\u70ed\u56fe\u53ea\u7528\u8fd9\u4e24\u79cd"
+ }
+}

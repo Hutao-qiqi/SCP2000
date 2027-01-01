@@ -1,0 +1,58 @@
+{
+  "data/B1_83drugs_7axes.tsv": {
+    "track_labels": [
+      "Family",
+      "SPL %",
+      "FAERS+"
+    ],
+    "track_legend": [
+      [
+        "VEGFRi",
+        "#C85A53"
+      ],
+      [
+        "EGFRi",
+        "#4E79A7"
+      ],
+      [
+        "BTK/ABL",
+        "#7E63B8"
+      ],
+      [
+        "JAK/FLT",
+        "#3D9970"
+      ],
+      [
+        "Multi",
+        "#D99B52"
+      ]
+    ]
+  },
+  "data/J_17kinases_36timepoints.tsv": {
+    "track_labels": [
+      "Organ",
+      "Outcome"
+    ],
+    "track_legend": [
+      [
+        "Kidney",
+        "#2B6CB0"
+      ],
+      [
+        "Lung",
+        "#7E63B8"
+      ],
+      [
+        "Fibrotic",
+        "#C85A53"
+      ],
+      [
+        "Repair",
+        "#3D9970"
+      ]
+    ]
+  },
+  "data/K2_iri_5kinase_bifurc.tsv": {
+    "title": "Profibrotic 5-kinase"
+  }
+}
