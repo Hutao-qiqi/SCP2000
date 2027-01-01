@@ -4,7 +4,7 @@
 
 **Resolving the phosphoproteome across scales from transcriptomes**
 
-Shuye Liu<sup>1</sup>, Shentao Wang<sup>2</sup>, Guan Wang<sup>1,3,5,\*</sup>, Zheming Liu<sup>4,\*</sup>, and Ke Gong<sup>1,3,5,†,\*</sup>
+Shuye Liu<sup>1</sup>, Shentao Wang<sup>2</sup>, Zhihong Luo<sup>1,3,5</sup>, Lang Chen<sup>1,3,5</sup>, Guan Wang<sup>1,3,5,\*</sup>, Zheming Liu<sup>4,\*</sup>, and Ke Gong<sup>1,3,5,†,\*</sup>
 
 <sup>1</sup> Taikang Medical School (School of Basic Medical Sciences), Wuhan University · <sup>2</sup> The First Clinical Medical School of Wuhan University · <sup>3</sup> Taikang Center for Life and Medical Sciences, Wuhan University · <sup>4</sup> Cancer Center, Renmin Hospital of Wuhan University · <sup>5</sup> Hubei Province Key Laboratory of Allergy and Immunology, Wuhan University · <sup>†</sup> Lead Contact
 
@@ -20,7 +20,7 @@ Shuye Liu<sup>1</sup>, Shentao Wang<sup>2</sup>, Guan Wang<sup>1,3,5,\*</sup>, Z
 
 </div>
 
-SCP2000 is a dual-encoder deep learning framework that predicts site-specific protein phosphorylation (`Y_total = F + D`), 422 direct kinase and phosphatase activities (`K_direct` / `P_pathway`), and substrate-based kinase activity (`KSEA` / `INKA`) directly from transcriptomes—spanning bulk RNA-seq, single-cell pseudobulks, spatial transcriptomics, and H&E pathology slides. Candidate Ser/Thr/Tyr sites are represented from protein sequence and 3D structure rather than a fixed output layer, enabling inference across both the human reference catalog indexed at [scp2000.cloud](https://scp2000.cloud) and custom or exogenous protein sequences through the Python package.
+SCP2000 is a dual-encoder deep learning framework that predicts site-specific protein phosphorylation—distinguishing dynamic site regulation from parent-protein abundance—and substrate-based kinase activity (`KSEA` / `INKA`) directly from transcriptomes, spanning bulk RNA-seq, single-cell pseudobulks, spatial transcriptomics, and H&E pathology slides. Candidate Ser/Thr/Tyr sites are represented from protein sequence and 3D structure rather than a fixed output layer, enabling inference across both the human reference catalog indexed at [scp2000.cloud](https://scp2000.cloud) and custom or exogenous protein sequences through the Python package.
 
 ## Model Overview
 
@@ -28,13 +28,13 @@ SCP2000 is a dual-encoder deep learning framework that predicts site-specific pr
   <img src="assets/scp2000_architecture.png" alt="SCP2000 architecture and pan-tissue signaling atlas overview" width="100%">
 </p>
 
-*Overview of SCP2000: training corpus and biological priors, dual-encoder site-level phosphorylation architecture decoupling parent-protein abundance (`F`) from dynamic site regulation (`D`), and zero-retraining inference across bulk, single-cell, spatial, mouse, and H&E cohorts.*
+*Overview of SCP2000: training corpus and biological priors, dual-encoder site-level phosphorylation architecture decoupling dynamic site regulation from parent-protein abundance, and zero-retraining inference across bulk, single-cell, spatial, mouse, and H&E cohorts.*
 
 ### At a Glance
 
-| Training Corpus | Human Phosphosite Catalog | Direct Enzymes | Pan-Tissue Signaling Atlas |
+| Training Corpus | Human Phosphosite Catalog | Cross-Scale Modalities | Pan-Tissue Signaling Atlas |
 | :---: | :---: | :---: | :---: |
-| **141** MS studies | **133,113** catalog sites (**33,101** core) | **422** kinases & phosphatases | **2,865** bulk, scRNA, spatial, mouse & H&E cohorts |
+| **141** MS studies | **133,113** catalog sites (**33,101** core) | **Bulk · scRNA · Spatial · H&E · Mouse** | **2,865** human & mouse cohorts |
 
 ## Interactive Web Portal
 
@@ -76,7 +76,7 @@ Download `scp2000_frozen_ensemble.pt` and `scp2000_inference_assets.npz` from [H
 ### Command-Line Interface
 
 ```bash
-# 1. Predict site phosphorylation (Y_total, F, D), 422 enzymes, and KSEA from RNA TPM (genes x samples)
+# 1. Predict site-specific phosphorylation and substrate-based kinase activity (KSEA) from RNA TPM (genes x samples)
 scp2000 predict \
   --tpm cohort_tpm.tsv \
   --bundle weights/scp2000_frozen_ensemble.pt \
@@ -109,10 +109,9 @@ out = predict_from_tpm(
     bundle_path="weights/scp2000_frozen_ensemble.pt",
     assets_path="weights/scp2000_inference_assets.npz",
 )
-y_total_df = out.sites       # [33,101 core sites x N samples]
+sites_df = out.sites         # [33,101 core sites x N samples]
 d_dynamic_df = out.d_dynamic
-enzymes_df = out.enzymes     # 422 kinases and phosphatases
-ksea_df = out.ksea
+ksea_df = out.ksea           # substrate-based kinase activity (KSEA)
 ```
 
 <details>
@@ -140,7 +139,7 @@ Use the unpacked Source Data directory as the input. When rendering multiple fig
 ```bibtex
 @article{liu2026scp2000,
   title        = {Resolving the phosphoproteome across scales from transcriptomes},
-  author       = {Liu, Shuye and Wang, Shentao and Wang, Guan and Liu, Zheming and Gong, Ke},
+  author       = {Liu, Shuye and Wang, Shentao and Luo, Zhihong and Chen, Lang and Wang, Guan and Liu, Zheming and Gong, Ke},
   journal      = {bioRxiv},
   year         = {2026},
   elocation-id = {2026.11.29.769864},
