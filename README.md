@@ -6,14 +6,16 @@
 
 Shuye Liu<sup>1</sup>, Shentao Wang<sup>2</sup>, Zhihong Luo<sup>1,3,5</sup>, Lang Chen<sup>1,3,5</sup>, Guan Wang<sup>1,3,5,\*</sup>, Zheming Liu<sup>4,\*</sup>, and Ke Gong<sup>1,3,5,†,\*</sup>
 
-<sup>1</sup> Taikang Medical School (School of Basic Medical Sciences), Wuhan University · <sup>2</sup> The First Clinical Medical School of Wuhan University · <sup>3</sup> Taikang Center for Life and Medical Sciences, Wuhan University · <sup>4</sup> Cancer Center, Renmin Hospital of Wuhan University · <sup>5</sup> Hubei Province Key Laboratory of Allergy and Immunology, Wuhan University · <sup>†</sup> Lead Contact
+<sup>1</sup> Taikang Medical School (School of Basic Medical Sciences), Wuhan University · <sup>2</sup> The First Clinical Medical School of Wuhan University · <sup>3</sup> Taikang Center for Life and Medical Sciences, Wuhan University · <sup>4</sup> Cancer Center, Renmin Hospital of Wuhan University · <sup>5</sup> Hubei Province Key Laboratory of Allergy and Immunology, Wuhan University  
+<sup>*</sup> Correspondence: guanwang@whu.edu.cn (G.W.), ZhemingLiu@whu.edu.cn (Z.L.), kegong@whu.edu.cn (K.G.) · <sup>†</sup> Lead Contact
 
 <p>
   <a href="https://doi.org/10.64898/2026.11.29.769864"><img src="https://img.shields.io/badge/bioRxiv-10.64898%2F2026.11.29.769864-B31B1B?style=flat-square" alt="bioRxiv"></a>
   <a href="https://scp2000.cloud"><img src="https://img.shields.io/badge/Web%20Portal-scp2000.cloud-0F4C81?style=flat-square" alt="Web Portal"></a>
   <a href="https://huggingface.co/HuTaoqiqi/SCP2000"><img src="https://img.shields.io/badge/Hugging%20Face-Weights-FFD21E?style=flat-square&logo=huggingface&logoColor=black" alt="Hugging Face Weights"></a>
   <a href="https://huggingface.co/datasets/HuTaoqiqi/SCP2000-Source-Data"><img src="https://img.shields.io/badge/Hugging%20Face-Source%20Data-F59E0B?style=flat-square&logo=huggingface&logoColor=black" alt="Hugging Face Source Data"></a>
-  <a href="https://doi.org/10.5281/zenodo.25411519"><img src="https://img.shields.io/badge/Zenodo-10.5281%2Fzenodo.25411519-1682D4?style=flat-square" alt="Zenodo"></a>
+  <a href="https://doi.org/10.5281/zenodo.25411523"><img src="https://img.shields.io/badge/Zenodo-Code-1682D4?style=flat-square" alt="Zenodo Code"></a>
+  <a href="https://doi.org/10.5281/zenodo.25411519"><img src="https://img.shields.io/badge/Zenodo-Data-1682D4?style=flat-square" alt="Zenodo Data"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square" alt="Python 3.10+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-2E7D32?style=flat-square" alt="License: Apache 2.0"></a>
 </p>
@@ -118,7 +120,6 @@ ksea_df = out.ksea           # substrate-based kinase activity (KSEA)
 <summary><strong>Input matrix format, normalization options, and full-catalog / custom-protein scoring</strong></summary>
 
 - **Input matrix**: Provide a TSV or CSV (gzip-compressed supported) with gene symbols in the first column and one column per sample. Sample labels must be unique. The SDK first matches exact vocabulary symbols after trimming and case normalization, then applies aliases to remaining names; duplicate gene rows are averaged over finite entries, and samples with no finite matched expression raise an error. Inspect `genes_matched` and `finite_entry_rate` in the prediction audit when moving between annotation releases.
-- **Alias resolution consistency**: Earlier builds applied aliases before checking exact vocabulary matches. If an input includes a reference gene whose current alias points elsewhere, regenerate its normalized matrix and predictions with the same SDK release.
 - **Pre-normalized inputs**: To pass the output of `scp2000 normalize` into `scp2000 predict`, specify `--input-kind fit_z`. For a custom quantile curve without fitted means and standard deviations, use `scp2000 normalize --output-scale reference_quantile`. CSV and TSV outputs preserve `float32` precision on re-import.
 - **Full-catalog & custom-protein scoring**: The default `predict_from_tpm` path scores the **33,101 core sites**. To score all **133,113** catalog sites from prepared features, call `model.forward_catalogue(...)` with the matching `ParentBucketPack` and site indices. For custom or exogenous residues, run [`featurize_arbitrary_protein.py`](analyses/_shared/denovo_variant/featurize_arbitrary_protein.py), wrap site features in `SiteFeatureBatch`, and call `forward_site_batch(model, batch, u_state=...)` to obtain a `DecoderReadout`.
 
@@ -154,6 +155,6 @@ Shuye Liu (`liushuye@whu.edu.cn`) · Guan Wang (`guanwang@whu.edu.cn`) · Zhemin
 
 ## License and Disclaimer
 
-- **Source code**: Software Copyright (c) 2026 Shuye Liu (sole software copyright and intellectual property owner), licensed under [Apache-2.0](LICENSE) ([`10.5281/zenodo.25411523`](https://doi.org/10.5281/zenodo.25411523)).
+- **Source code**: Copyright (c) 2026 Shuye Liu. Licensed under the [Apache License, Version 2.0](LICENSE) ([`10.5281/zenodo.25411523`](https://doi.org/10.5281/zenodo.25411523)).
 - **Model weights and SCP2000 Atlas**: [CC BY-NC 4.0](LICENSE-DATA) for non-commercial academic research, with commercial text and data mining reserved (see [`NOTICE`](NOTICE)).
 - **Disclaimer**: SCP2000 and its outputs are provided for research use only and are not intended, validated, or approved for clinical diagnosis or treatment decisions.

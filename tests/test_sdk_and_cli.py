@@ -43,7 +43,7 @@ from scp2000.cli import main as cli_main
 
 class TestSdkAndCli(unittest.TestCase):
     def test_version_and_manifest(self) -> None:
-        self.assertEqual(scp2000.__version__, "2.0.0")
+        self.assertEqual(scp2000.__version__, "1.0.0")
         self.assertEqual(len(DEFAULT_BUNDLE_SHA256), 64)
         self.assertEqual(len(DEFAULT_PHOENIX_FLOW_SHA256), 64)
         manifest = load_model_manifest()

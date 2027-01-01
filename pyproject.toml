@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scp2000"
-version = "2.0.0"
+version = "1.0.0"
 description = "Resolving the phosphoproteome across scales from transcriptomes"
 readme = "README.md"
 license = {text = "Apache-2.0"}
